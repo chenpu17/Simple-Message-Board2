@@ -241,17 +241,21 @@ fn render_dashboard(
     <title>数据看板 - 简易留言板</title>
     <script>
         (function() {{
+            var mode = 'light';
             try {{
-                const storedTheme = localStorage.getItem('theme');
-                if (storedTheme === 'dark') {{
-                    document.documentElement.classList.add('dark');
-                }} else if (storedTheme === 'light') {{
-                }} else {{
-                    document.documentElement.classList.add('dark', 'cyberpunk');
+                var storedTheme = localStorage.getItem('theme');
+                if (storedTheme === 'light' || storedTheme === 'dark' || storedTheme === 'cyberpunk') {{
+                    mode = storedTheme;
+                }} else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {{
+                    mode = 'dark';
                 }}
-            }} catch (error) {{
+            }} catch (error) {{}}
+            if (mode === 'cyberpunk') {{
                 document.documentElement.classList.add('dark', 'cyberpunk');
+            }} else if (mode === 'dark') {{
+                document.documentElement.classList.add('dark');
             }}
+            document.documentElement.dataset.theme = mode;
         }})();
     </script>
     <script src="https://cdn.tailwindcss.com"></script>
@@ -307,7 +311,16 @@ fn render_dashboard(
     </style>
     <link rel="preconnect" href="https://fonts.bunny.net">
     <link href="https://fonts.bunny.net/css?family=inter:400,500,600|jetbrains-mono:400,500" rel="stylesheet" />
-    <link rel="stylesheet" href="/static/themes/theme-cyberpunk.css" id="theme-stylesheet">
+    <link rel="stylesheet" href="/static/themes/theme-light.css" id="theme-stylesheet">
+    <script>
+        (function() {{
+            var link = document.getElementById('theme-stylesheet');
+            var mode = document.documentElement.dataset.theme;
+            if (link && (mode === 'dark' || mode === 'cyberpunk')) {{
+                link.href = '/static/themes/theme-' + mode + '.css';
+            }}
+        }})();
+    </script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 </head>
 <body class="min-h-screen bg-background text-foreground">
@@ -382,7 +395,18 @@ fn render_dashboard(
         const hourlyData = {};
 
         function getChartColors() {{
+            const isCyberpunk = document.documentElement.classList.contains('cyberpunk');
             const isDark = document.documentElement.classList.contains('dark');
+            if (isCyberpunk) {{
+                return {{
+                    text: 'rgba(0, 255, 255, 0.85)',
+                    grid: 'rgba(255, 0, 170, 0.2)',
+                    primary: 'rgba(255, 0, 170, 0.9)',
+                    primaryBg: 'rgba(255, 0, 170, 0.2)',
+                    secondary: 'rgba(0, 240, 255, 0.9)',
+                    secondaryBg: 'rgba(0, 240, 255, 0.18)'
+                }};
+            }}
             return {{
                 text: isDark ? 'rgba(255,255,255,0.7)' : 'rgba(0,0,0,0.7)',
                 grid: isDark ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.1)',
@@ -457,20 +481,43 @@ fn render_dashboard(
 
         const themeToggle = document.getElementById('theme-toggle');
         const root = document.documentElement;
-        function updateThemeToggle() {{
-            const isDark = root.classList.contains('dark');
+        const themeOrder = ['light', 'dark', 'cyberpunk'];
+        const themeMeta = {{
+            light: {{ icon: '☀️', label: '亮色' }},
+            dark: {{ icon: '🌙', label: '暗色' }},
+            cyberpunk: {{ icon: '🔮', label: '霓虹' }}
+        }};
+        function getCurrentTheme() {{
+            if (root.classList.contains('cyberpunk')) return 'cyberpunk';
+            if (root.classList.contains('dark')) return 'dark';
+            return 'light';
+        }}
+        function applyDashboardTheme(mode) {{
+            root.classList.remove('dark', 'cyberpunk');
+            if (mode === 'cyberpunk') {{
+                root.classList.add('dark', 'cyberpunk');
+            }} else if (mode === 'dark') {{
+                root.classList.add('dark');
+            }}
+            root.dataset.theme = mode;
+            const link = document.getElementById('theme-stylesheet');
+            if (link) {{
+                link.href = '/static/themes/theme-' + mode + '.css';
+            }}
+            const meta = themeMeta[mode] || themeMeta.light;
             const icon = themeToggle?.querySelector('span[aria-hidden="true"]');
             const label = themeToggle?.querySelector('.theme-toggle-label');
-            if (icon) icon.textContent = isDark ? '🌙' : '☀️';
-            if (label) label.textContent = isDark ? '暗色' : '亮色';
+            if (icon) icon.textContent = meta.icon;
+            if (label) label.textContent = meta.label;
         }}
         themeToggle?.addEventListener('click', () => {{
-            const isDark = root.classList.toggle('dark');
-            try {{ localStorage.setItem('theme', isDark ? 'dark' : 'light'); }} catch(e) {{}}
-            updateThemeToggle();
+            const current = getCurrentTheme();
+            const next = themeOrder[(themeOrder.indexOf(current) + 1) % themeOrder.length];
+            applyDashboardTheme(next);
+            try {{ localStorage.setItem('theme', next); }} catch (e) {{}}
             location.reload();
         }});
-        updateThemeToggle();
+        applyDashboardTheme(getCurrentTheme());
     </script>
 </body>
 </html>"#,

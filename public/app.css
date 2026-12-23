@@ -22,23 +22,454 @@ body {
     animation: fadeIn 0.3s ease-out;
 }
 
-.message-scrollable {
+.message-scrollable,
+.reply-scrollable {
     scrollbar-width: thin;
     scrollbar-color: rgba(148, 163, 184, 0.55) transparent;
     transition: max-height 0.24s ease;
 }
 
-.message-scrollable::-webkit-scrollbar {
+.message-scrollable::-webkit-scrollbar,
+.reply-scrollable::-webkit-scrollbar {
     width: 8px;
 }
 
-.message-scrollable::-webkit-scrollbar-thumb {
+.message-scrollable::-webkit-scrollbar-thumb,
+.reply-scrollable::-webkit-scrollbar-thumb {
     background: rgba(148, 163, 184, 0.45);
     border-radius: 999px;
 }
 
-.message-scrollable.is-expanded {
+.message-scrollable.is-collapsed,
+.reply-scrollable.is-collapsed {
+    -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 68%, transparent 100%);
+    mask-image: linear-gradient(to bottom, #000 0%, #000 68%, transparent 100%);
+}
+
+.message-scrollable.is-expanded,
+.reply-scrollable.is-expanded {
     padding-right: 0.35rem;
+    overflow-y: auto;
+}
+
+.collapsible-controls {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-top: 0.5rem;
+}
+
+.collapsible-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.25rem 0.65rem;
+    border-radius: 9999px;
+    border: 1px solid hsl(var(--border));
+    background: hsl(var(--muted) / 0.45);
+    color: hsl(var(--primary));
+    font-size: 0.75rem;
+    font-weight: 500;
+    line-height: 1.25;
+    cursor: pointer;
+    transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease;
+}
+
+.collapsible-btn:hover {
+    background: hsl(var(--accent));
+    border-color: hsl(var(--primary) / 0.45);
+}
+
+.collapsible-btn:focus-visible {
+    outline: 2px solid hsl(var(--ring));
+    outline-offset: 2px;
+}
+
+.collapsible-btn--reply {
+    padding: 0.15rem 0.55rem;
+    font-size: 0.6875rem;
+}
+
+.collapsible-chevron,
+.replies-toggle-chevron {
+    transition: transform 0.2s ease;
+    flex-shrink: 0;
+}
+
+.collapsible-btn[aria-expanded="true"] .collapsible-chevron,
+.replies-toggle-btn[aria-expanded="true"] .replies-toggle-chevron {
+    transform: rotate(180deg);
+}
+
+/* ========== 卡片/回复/块级复制按钮 ========== */
+
+.msg-header-row {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+}
+
+.msg-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    margin-left: auto;
+    flex-wrap: wrap;
+}
+
+.msg-action-btn,
+.reply-action-btn,
+.block-copy-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    border-radius: 0.375rem;
+    border: 1px solid hsl(var(--border));
+    background: hsl(var(--background) / 0.85);
+    color: hsl(var(--muted-foreground));
+    font-weight: 500;
+    line-height: 1;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
+}
+
+.msg-action-btn {
+    height: 1.625rem;
+    padding: 0 0.5rem;
+    font-size: 0.7rem;
+    opacity: 0.78;
+}
+
+.message-item:hover .msg-action-btn,
+.message-item:focus-within .msg-action-btn,
+li[data-message-id]:hover .msg-action-btn,
+li[data-message-id]:focus-within .msg-action-btn {
+    opacity: 1;
+}
+
+.reply-meta-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    margin-bottom: 0.25rem;
+    flex-wrap: wrap;
+}
+
+.reply-meta-row > p {
+    margin-bottom: 0 !important;
+}
+
+.reply-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+}
+
+.reply-action-btn {
+    height: 1.375rem;
+    padding: 0 0.4rem;
+    font-size: 0.675rem;
+    opacity: 0.72;
+}
+
+.reply-item:hover .reply-action-btn,
+.reply-item:focus-within .reply-action-btn {
+    opacity: 1;
+}
+
+.msg-action-btn:hover,
+.reply-action-btn:hover,
+.block-copy-btn:hover {
+    background: hsl(var(--accent));
+    color: hsl(var(--accent-foreground));
+    border-color: hsl(var(--primary) / 0.4);
+}
+
+.msg-action-btn:focus-visible,
+.reply-action-btn:focus-visible,
+.block-copy-btn:focus-visible,
+.replies-toggle-btn:focus-visible {
+    outline: 2px solid hsl(var(--ring));
+    outline-offset: 1px;
+}
+
+.msg-action-btn.is-copied,
+.reply-action-btn.is-copied,
+.block-copy-btn.is-copied,
+.code-copy-btn.is-copied {
+    color: #059669 !important;
+    border-color: rgba(16, 185, 129, 0.55) !important;
+    background: rgba(16, 185, 129, 0.12) !important;
+    opacity: 1 !important;
+}
+
+.dark .msg-action-btn.is-copied,
+.dark .reply-action-btn.is-copied,
+.dark .block-copy-btn.is-copied,
+.dark .code-copy-btn.is-copied {
+    color: #34d399 !important;
+}
+
+.msg-action-btn.is-copy-error,
+.reply-action-btn.is-copy-error,
+.block-copy-btn.is-copy-error,
+.code-copy-btn.is-copy-error {
+    color: hsl(var(--destructive)) !important;
+    border-color: hsl(var(--destructive) / 0.6) !important;
+    opacity: 1 !important;
+}
+
+/* 引用块复制包装 */
+.quote-copy-wrapper {
+    position: relative;
+    margin: 0.75rem 0;
+}
+
+.quote-copy-wrapper > blockquote {
+    margin: 0;
+    padding: 0.5rem 4.75rem 0.5rem 0.9rem;
+    border-left: 3px solid hsl(var(--primary) / 0.55);
+    background: hsl(var(--muted) / 0.35);
+    border-radius: 0 0.5rem 0.5rem 0;
+}
+
+.quote-copy-wrapper > .block-copy-btn {
+    position: absolute;
+    top: 0.35rem;
+    right: 0.35rem;
+    z-index: 2;
+    height: 1.5rem;
+    padding: 0 0.45rem;
+    font-size: 0.675rem;
+    opacity: 0.72;
+}
+
+.quote-copy-wrapper:hover > .block-copy-btn,
+.quote-copy-wrapper:focus-within > .block-copy-btn {
+    opacity: 1;
+}
+
+/* 表格复制包装 */
+.table-copy-wrapper {
+    margin: 0.75rem 0;
+    border: 1px solid hsl(var(--border));
+    border-radius: 0.65rem;
+    overflow: hidden;
+    background: hsl(var(--muted) / 0.18);
+}
+
+.table-copy-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.3rem 0.65rem;
+    border-bottom: 1px solid hsl(var(--border) / 0.7);
+    background: hsl(var(--muted) / 0.45);
+    font-size: 0.6875rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: hsl(var(--muted-foreground));
+}
+
+.table-copy-header .block-copy-btn {
+    height: 1.5rem;
+    padding: 0 0.5rem;
+    font-size: 0.6875rem;
+    letter-spacing: normal;
+    text-transform: none;
+}
+
+.table-scroll-container {
+    overflow-x: auto;
+    width: 100%;
+}
+
+.table-scroll-container table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 0;
+    font-size: 0.8125rem;
+}
+
+.table-scroll-container th,
+.table-scroll-container td {
+    padding: 0.45rem 0.75rem;
+    border-bottom: 1px solid hsl(var(--border) / 0.6);
+    text-align: left;
+}
+
+.table-scroll-container thead th {
+    background: hsl(var(--muted) / 0.35);
+    font-weight: 600;
+}
+
+.table-scroll-container tbody tr:last-child td {
+    border-bottom: 0;
+}
+
+/* ========== 回复区整体折叠与内部滚动 ========== */
+
+.replies-header-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    margin-bottom: 0.65rem;
+    padding: 0.35rem 0.65rem;
+    border-radius: 0.55rem;
+    border: 1px solid hsl(var(--border) / 0.75);
+    background: hsl(var(--muted) / 0.38);
+}
+
+.replies-header-bar.is-collapsed {
+    margin-bottom: 0;
+}
+
+.replies-header-main {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-width: 0;
+    flex: 1;
+}
+
+.replies-header-info {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    flex-shrink: 0;
+    font-size: 0.75rem;
+    font-weight: 500;
+    color: hsl(var(--muted-foreground));
+}
+
+.replies-collapsed-preview {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    min-width: 0;
+    flex: 1;
+}
+
+.replies-header-bar:not(.is-collapsed) .replies-collapsed-preview {
+    display: none;
+}
+
+.replies-mini-avatars {
+    display: inline-flex;
+    align-items: center;
+    flex-shrink: 0;
+}
+
+.replies-mini-avatar {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.15rem;
+    height: 1.15rem;
+    border-radius: 9999px;
+    border: 1.5px solid hsl(var(--card));
+    background: hsl(var(--primary) / 0.16);
+    color: hsl(var(--primary));
+    font-size: 0.52rem;
+    font-weight: 700;
+    line-height: 1;
+    margin-left: -0.3rem;
+}
+
+.replies-mini-avatar:first-child {
+    margin-left: 0;
+}
+
+.replies-mini-more {
+    margin-left: 0.25rem;
+    font-size: 0.65rem;
+    font-weight: 600;
+    color: hsl(var(--muted-foreground));
+}
+
+.replies-latest-preview {
+    min-width: 0;
+    flex: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 0.72rem;
+    color: hsl(var(--muted-foreground));
+}
+
+.replies-toggle-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    flex-shrink: 0;
+    padding: 0.2rem 0.6rem;
+    border-radius: 9999px;
+    border: 1px solid hsl(var(--border));
+    background: hsl(var(--background) / 0.85);
+    color: hsl(var(--primary));
+    font-size: 0.72rem;
+    font-weight: 500;
+    line-height: 1.25;
+    cursor: pointer;
+    transition: background-color 0.18s ease, color 0.18s ease, border-color 0.18s ease;
+}
+
+.replies-toggle-btn:hover {
+    background: hsl(var(--accent));
+    border-color: hsl(var(--primary) / 0.45);
+}
+
+.replies-list.replies-scrollable {
+    max-height: 360px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-gutter: stable;
+    padding-right: 0.4rem;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(100, 116, 139, 0.7) rgba(148, 163, 184, 0.16);
+}
+
+.dark .replies-list.replies-scrollable {
+    scrollbar-color: rgba(148, 163, 184, 0.65) rgba(255, 255, 255, 0.08);
+}
+
+.replies-list.replies-scrollable::-webkit-scrollbar {
+    width: 8px;
+}
+
+.replies-list.replies-scrollable::-webkit-scrollbar-track {
+    background: rgba(148, 163, 184, 0.16);
+    border-radius: 999px;
+}
+
+.dark .replies-list.replies-scrollable::-webkit-scrollbar-track {
+    background: rgba(255, 255, 255, 0.08);
+}
+
+.replies-list.replies-scrollable::-webkit-scrollbar-thumb {
+    background: rgba(100, 116, 139, 0.6);
+    border-radius: 999px;
+}
+
+.dark .replies-list.replies-scrollable::-webkit-scrollbar-thumb {
+    background: rgba(148, 163, 184, 0.58);
+}
+
+.replies-list.replies-scrollable::-webkit-scrollbar-thumb:hover {
+    background: rgba(100, 116, 139, 0.85);
+}
+
+.dark .replies-list.replies-scrollable::-webkit-scrollbar-thumb:hover {
+    background: rgba(148, 163, 184, 0.85);
+}
+
+.replies-list.is-collapsed {
+    display: none !important;
 }
 
 @keyframes fadeIn {
@@ -350,7 +781,18 @@ body {
     }
 }
 
-/* 触摸反馈 */
+/* 触摸反馈与移动端动作可见性 */
+@media (hover: none), (max-width: 640px) {
+    .msg-action-btn,
+    .reply-action-btn,
+    .quote-copy-wrapper > .block-copy-btn,
+    .reply-item > form[action="/delete-reply"],
+    .message-item form[action="/delete"] button[type="submit"],
+    li[data-message-id] form[action="/delete"] button[type="submit"] {
+        opacity: 1 !important;
+    }
+}
+
 @media (hover: none) {
     .touch-feedback:active {
         opacity: 0.7;
@@ -372,7 +814,16 @@ body {
     .card-hover,
     .glass-card-hover,
     .btn-hover,
-    .btn-glow {
+    .btn-glow,
+    .message-scrollable,
+    .reply-scrollable,
+    .collapsible-btn,
+    .collapsible-chevron,
+    .replies-toggle-btn,
+    .replies-toggle-chevron,
+    .msg-action-btn,
+    .reply-action-btn,
+    .block-copy-btn {
         transition: none;
     }
 }
