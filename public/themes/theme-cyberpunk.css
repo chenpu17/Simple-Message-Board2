@@ -149,3 +149,26 @@ html.cyberpunk {
 .cyberpunk .replies-list.replies-scrollable::-webkit-scrollbar-thumb:hover {
     background: #00f0ff;
 }
+
+.cyberpunk .github-star-pill,
+.cyberpunk .github-star-badge {
+    border-radius: 0 !important;
+}
+
+.cyberpunk .github-star-pill:hover,
+.cyberpunk .github-footer-link:hover .github-star-badge {
+    border-color: #ffe600;
+    color: #ffe600;
+    background: rgba(255, 230, 0, 0.12);
+    box-shadow: 0 0 10px rgba(255, 230, 0, 0.28);
+}
+
+.cyberpunk .github-star-pill .github-star-icon,
+.cyberpunk .github-footer-link .github-star-icon {
+    color: #ffe600;
+}
+
+.cyberpunk .github-star-pill:hover .github-star-icon {
+    fill: #ffe600;
+}
+

@@ -378,6 +378,14 @@ async fn test_embedded_static_assets_and_traversal_blocked() {
         let req = test::TestRequest::get().uri(path).to_request();
         let resp = test::call_service(&app, req).await;
         assert!(resp.status().is_success(), "{} should return 200 OK", path);
+        if path.starts_with("/static/vendor/") {
+            let body = String::from_utf8(test::read_body(resp).await.to_vec()).unwrap();
+            assert!(
+                !body.contains("sourceMappingURL"),
+                "{} should not reference missing source maps",
+                path
+            );
+        }
     }
 
     for bad in [
@@ -427,6 +435,16 @@ async fn test_pages_have_zero_external_cdn_links() {
         assert!(
             html.contains("/static/vendor/tailwind.css"),
             "{} missing local tailwind.css",
+            uri
+        );
+        assert!(
+            html.contains("https://github.com/chenpu17/Simple-Message-Board2"),
+            "{} missing GitHub Star link",
+            uri
+        );
+        assert!(
+            html.contains("rel=\"noopener noreferrer\""),
+            "{} external GitHub link missing noopener noreferrer",
             uri
         );
     }

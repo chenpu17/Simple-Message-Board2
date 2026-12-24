@@ -951,3 +951,60 @@ li[data-message-id]:focus-within .msg-action-btn {
     opacity: 0.7;
 }
 
+/* GitHub Star 胶囊与轻量页脚 */
+@media (min-width: 1024px) {
+    .header-actions {
+        justify-content: flex-end;
+    }
+}
+
+.github-star-pill {
+    text-decoration: none;
+    transition: border-color 0.18s ease, color 0.18s ease, background-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.github-star-pill .github-star-icon {
+    color: #f59e0b;
+    transition: transform 0.18s ease, fill 0.18s ease;
+}
+
+.github-star-pill:hover {
+    border-color: rgba(245, 158, 11, 0.55);
+    color: hsl(var(--foreground));
+    background: hsl(var(--accent) / 0.55);
+    box-shadow: 0 2px 8px rgba(245, 158, 11, 0.14);
+}
+
+.github-star-pill:hover .github-star-icon {
+    fill: #f59e0b;
+    transform: scale(1.14);
+}
+
+.site-footer {
+    margin-top: 0.25rem;
+    padding-top: 1rem;
+    padding-bottom: 0.5rem;
+}
+
+.github-footer-link {
+    text-decoration: none;
+}
+
+.github-footer-link .github-star-badge {
+    transition: border-color 0.18s ease, background-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.github-footer-link .github-star-icon {
+    color: #f59e0b;
+    transition: transform 0.18s ease;
+}
+
+.github-footer-link:hover .github-star-badge {
+    border-color: rgba(245, 158, 11, 0.6);
+    background: rgba(245, 158, 11, 0.1);
+    box-shadow: 0 2px 8px rgba(245, 158, 11, 0.14);
+}
+
+.github-footer-link:hover .github-star-icon {
+    transform: scale(1.15);
+}

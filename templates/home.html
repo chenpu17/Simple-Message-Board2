@@ -3,6 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%234f46e5'/%3E%3Cpath d='M8 10.5A2.5 2.5 0 0 1 10.5 8h11A2.5 2.5 0 0 1 24 10.5v8A2.5 2.5 0 0 1 21.5 21H14l-4.5 3.5V21H10.5A2.5 2.5 0 0 1 8 18.5v-8z' fill='%23ffffff'/%3E%3C/svg%3E">
     <title>简易留言板</title>
     <script>
         (function() {
@@ -123,59 +124,74 @@
             <div class="flex flex-col gap-5">
                 <!-- 顶部紧凑头部 + 写留言卡片 -->
                 <section class="relative z-20 flex flex-col gap-4 rounded-2xl border border-border bg-card/90 p-5 shadow-lg shadow-black/5 backdrop-blur">
-                    <div class="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-                        <div class="space-y-1">
+                    <div class="flex flex-col gap-2.5">
+                        <div class="flex flex-col gap-2.5 lg:flex-row lg:items-center lg:justify-between">
                             <div class="flex items-center gap-2.5 flex-wrap">
                                 <h1 class="text-2xl sm:text-3xl font-bold tracking-tight">
                                     <a href="/" class="bg-gradient-to-r from-primary to-violet-600 bg-clip-text text-transparent" data-i18n="headerTitle">简易留言板</a>
                                 </h1>
                                 <span class="text-xs font-mono text-muted-foreground/70 bg-muted/70 px-2 py-0.5 rounded-full">v{{ version }} · {{ version_date }}</span>
+                                <a href="https://github.com/chenpu17/Simple-Message-Board2" target="_blank" rel="noopener noreferrer"
+                                   class="github-star-pill inline-flex items-center gap-1.5 rounded-full border border-border bg-background/80 px-2.5 py-0.5 text-xs font-medium text-muted-foreground"
+                                   data-i18n-title="githubStarTitle" title="在 GitHub 上给项目点个 Star">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                                        <path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0 0 24 12c0-6.63-5.37-12-12-12z"/>
+                                    </svg>
+                                    <svg class="github-star-icon" xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                        <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
+                                    </svg>
+                                    <span data-i18n="githubStar">Star</span>
+                                </a>
                             </div>
-                            <p class="text-xs sm:text-sm text-muted-foreground" data-i18n="headerSubtitle" data-max="{{ max_messages }}">支持 Markdown 与代码高亮，按 Ctrl / ⌘ + Enter 快速提交，最多保留 {{ max_messages }} 条。</p>
+
+                            <div class="header-actions flex items-center gap-2 flex-wrap">
+                                <button type="button" id="mobile-tag-btn" class="{% if all_tags.is_empty() %}hidden{% else %}inline-flex{% endif %} 2xl:hidden h-8 items-center gap-1.5 whitespace-nowrap rounded-md border border-input bg-background px-2.5 text-xs font-medium shadow-sm transition hover:bg-accent hover:text-accent-foreground">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2H2v10l9.29 9.29c.94.94 2.48.94 3.42 0l6.58-6.58c.94-.94.94-2.48 0-3.42L12 2Z"/><path d="M7 7h.01"/></svg>
+                                    <span data-i18n="tagsHeading">标签</span>
+                                </button>
+
+                                <div class="relative" id="data-menu-container">
+                                    <button type="button" id="data-menu-btn" class="inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-md border border-input bg-background px-2.5 text-xs font-medium shadow-sm transition hover:bg-accent hover:text-accent-foreground" aria-expanded="false">
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
+                                        <span data-i18n="dataMenu">数据</span>
+                                    </button>
+                                    <div id="data-menu-dropdown" class="hidden absolute right-0 mt-1.5 w-44 rounded-lg border border-border bg-card shadow-lg z-30 py-1 text-xs">
+                                        <a href="/api/export?format=markdown" class="flex items-center gap-2 px-3 py-2 text-foreground hover:bg-accent hover:text-accent-foreground transition" data-i18n="exportMarkdown">导出 Markdown</a>
+                                        <a href="/api/export?format=json" class="flex items-center gap-2 px-3 py-2 text-foreground hover:bg-accent hover:text-accent-foreground transition" data-i18n="exportJson">导出 JSON 备份</a>
+                                        <button type="button" id="import-json-btn" class="w-full text-left flex items-center gap-2 px-3 py-2 text-foreground hover:bg-accent hover:text-accent-foreground transition border-t border-border/60" data-i18n="importJson">导入 JSON 备份</button>
+                                    </div>
+                                    <input type="file" id="import-file-input" accept=".json,application/json" class="hidden">
+                                </div>
+
+                                <a href="/dashboard" class="inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-md border border-input bg-background px-2.5 text-xs font-medium shadow-sm transition hover:bg-accent hover:text-accent-foreground">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" x2="12" y1="20" y2="10"/><line x1="18" x2="18" y1="20" y2="4"/><line x1="6" x2="6" y1="20" y2="16"/></svg>
+                                    <span data-i18n="dashboardLink">数据看板</span>
+                                </a>
+
+                                {% if admin_protected %}
+                                <button type="button" id="admin-auth-btn" class="inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-md border border-input bg-background px-2.5 text-xs font-medium shadow-sm transition hover:bg-accent hover:text-accent-foreground">
+                                    <span class="admin-status-icon" aria-hidden="true">{% if admin_authorized %}🔓{% else %}🔒{% endif %}</span>
+                                    <span class="admin-status-label" data-i18n="{% if admin_authorized %}adminUnlocked{% else %}adminLocked{% endif %}">{% if admin_authorized %}管理已解锁{% else %}管理锁定{% endif %}</span>
+                                </button>
+                                {% endif %}
+
+                                <button type="button" id="language-toggle" class="inline-flex h-8 items-center gap-1 whitespace-nowrap rounded-md border border-input bg-background px-2.5 text-xs font-medium shadow-sm transition hover:bg-accent hover:text-accent-foreground" title="Switch language">
+                                    <span class="language-toggle-label">中文</span>
+                                </button>
+
+                                <button type="button" id="theme-toggle" class="inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-md border border-input bg-background px-2.5 text-xs font-medium shadow-sm transition hover:bg-accent hover:text-accent-foreground">
+                                    <span aria-hidden="true">☀️</span>
+                                    <span class="theme-toggle-label">亮色</span>
+                                </button>
+                            </div>
                         </div>
 
-                        <div class="flex items-center gap-2 flex-wrap">
-                            <span class="inline-flex items-center whitespace-nowrap rounded-full bg-secondary px-2.5 py-1 text-xs font-medium text-secondary-foreground" data-i18n="statsTotal" data-count="{{ total_messages }}">共 {{ total_messages }} 条留言</span>
-                            <span class="inline-flex items-center whitespace-nowrap rounded-full bg-primary/10 px-2.5 py-1 text-xs font-medium text-primary" data-i18n="statsEver" data-count="{{ total_messages_ever }}">历史 {{ total_messages_ever }} 条</span>
-
-                            <button type="button" id="mobile-tag-btn" class="{% if all_tags.is_empty() %}hidden{% else %}inline-flex{% endif %} 2xl:hidden h-8 items-center gap-1.5 whitespace-nowrap rounded-md border border-input bg-background px-2.5 text-xs font-medium shadow-sm transition hover:bg-accent hover:text-accent-foreground">
-                                <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2H2v10l9.29 9.29c.94.94 2.48.94 3.42 0l6.58-6.58c.94-.94.94-2.48 0-3.42L12 2Z"/><path d="M7 7h.01"/></svg>
-                                <span data-i18n="tagsHeading">标签</span>
-                            </button>
-
-                            <div class="relative" id="data-menu-container">
-                                <button type="button" id="data-menu-btn" class="inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-md border border-input bg-background px-2.5 text-xs font-medium shadow-sm transition hover:bg-accent hover:text-accent-foreground" aria-expanded="false">
-                                    <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
-                                    <span data-i18n="dataMenu">数据</span>
-                                </button>
-                                <div id="data-menu-dropdown" class="hidden absolute right-0 mt-1.5 w-44 rounded-lg border border-border bg-card shadow-lg z-30 py-1 text-xs">
-                                    <a href="/api/export?format=markdown" class="flex items-center gap-2 px-3 py-2 text-foreground hover:bg-accent hover:text-accent-foreground transition" data-i18n="exportMarkdown">导出 Markdown</a>
-                                    <a href="/api/export?format=json" class="flex items-center gap-2 px-3 py-2 text-foreground hover:bg-accent hover:text-accent-foreground transition" data-i18n="exportJson">导出 JSON 备份</a>
-                                    <button type="button" id="import-json-btn" class="w-full text-left flex items-center gap-2 px-3 py-2 text-foreground hover:bg-accent hover:text-accent-foreground transition border-t border-border/60" data-i18n="importJson">导入 JSON 备份</button>
-                                </div>
-                                <input type="file" id="import-file-input" accept=".json,application/json" class="hidden">
+                        <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                            <p class="text-xs sm:text-sm text-muted-foreground" data-i18n="headerSubtitle" data-max="{{ max_messages }}">支持 Markdown 与代码高亮，按 Ctrl / ⌘ + Enter 快速提交，最多保留 {{ max_messages }} 条。</p>
+                            <div class="flex items-center gap-2 shrink-0 flex-wrap">
+                                <span class="inline-flex items-center whitespace-nowrap rounded-full bg-secondary px-2.5 py-0.5 text-xs font-medium text-secondary-foreground" data-i18n="statsTotal" data-count="{{ total_messages }}">共 {{ total_messages }} 条留言</span>
+                                <span class="inline-flex items-center whitespace-nowrap rounded-full bg-primary/10 px-2.5 py-0.5 text-xs font-medium text-primary" data-i18n="statsEver" data-count="{{ total_messages_ever }}">历史 {{ total_messages_ever }} 条</span>
                             </div>
-
-                            <a href="/dashboard" class="inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-md border border-input bg-background px-2.5 text-xs font-medium shadow-sm transition hover:bg-accent hover:text-accent-foreground">
-                                <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" x2="12" y1="20" y2="10"/><line x1="18" x2="18" y1="20" y2="4"/><line x1="6" x2="6" y1="20" y2="16"/></svg>
-                                <span data-i18n="dashboardLink">数据看板</span>
-                            </a>
-
-                            {% if admin_protected %}
-                            <button type="button" id="admin-auth-btn" class="inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-md border border-input bg-background px-2.5 text-xs font-medium shadow-sm transition hover:bg-accent hover:text-accent-foreground">
-                                <span class="admin-status-icon" aria-hidden="true">{% if admin_authorized %}🔓{% else %}🔒{% endif %}</span>
-                                <span class="admin-status-label" data-i18n="{% if admin_authorized %}adminUnlocked{% else %}adminLocked{% endif %}">{% if admin_authorized %}管理已解锁{% else %}管理锁定{% endif %}</span>
-                            </button>
-                            {% endif %}
-
-                            <button type="button" id="language-toggle" class="inline-flex h-8 items-center gap-1 whitespace-nowrap rounded-md border border-input bg-background px-2.5 text-xs font-medium shadow-sm transition hover:bg-accent hover:text-accent-foreground" title="Switch language">
-                                <span class="language-toggle-label">中文</span>
-                            </button>
-
-                            <button type="button" id="theme-toggle" class="inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-md border border-input bg-background px-2.5 text-xs font-medium shadow-sm transition hover:bg-accent hover:text-accent-foreground">
-                                <span aria-hidden="true">☀️</span>
-                                <span class="theme-toggle-label">亮色</span>
-                            </button>
                         </div>
                     </div>
 
@@ -455,6 +471,20 @@
                     </nav>
                     {% endif %}
                 </section>
+
+                <footer class="site-footer flex flex-col items-center justify-between gap-2 border-t border-border/60 pt-4 text-xs text-muted-foreground sm:flex-row">
+                    <span class="font-mono text-muted-foreground/70">Simple Message Board v{{ version }}</span>
+                    <a href="https://github.com/chenpu17/Simple-Message-Board2" target="_blank" rel="noopener noreferrer"
+                       class="github-footer-link inline-flex items-center gap-1.5 text-muted-foreground transition hover:text-foreground">
+                        <span data-i18n="footerStarPrompt">觉得好用？在 GitHub 点个 Star 支持一下</span>
+                        <span class="github-star-badge inline-flex items-center gap-1 rounded-full border border-border bg-card px-2 py-0.5 font-medium text-foreground">
+                            <svg class="github-star-icon" xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                                <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
+                            </svg>
+                            <span data-i18n="githubStar">Star</span>
+                        </span>
+                    </a>
+                </footer>
             </div>
         </main>
     </div>

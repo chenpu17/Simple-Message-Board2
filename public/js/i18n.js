@@ -107,7 +107,10 @@ const translations = {
         themeCyberpunk: '霓虹',
         paginationSummary: ({ current, total }) => `第 ${current} / ${total} 页`,
         prevPage: '上一页',
-        nextPage: '下一页'
+        nextPage: '下一页',
+        githubStar: 'Star',
+        githubStarTitle: '在 GitHub 上给项目点个 Star',
+        footerStarPrompt: '觉得好用？在 GitHub 点个 Star 支持一下'
     },
     en: {
         headerTitle: 'Simple Message Board',
@@ -205,7 +208,10 @@ const translations = {
         themeCyberpunk: 'Neon',
         paginationSummary: ({ current, total }) => `Page ${current} / ${total}`,
         prevPage: 'Previous',
-        nextPage: 'Next'
+        nextPage: 'Next',
+        githubStar: 'Star',
+        githubStarTitle: 'Star this project on GitHub',
+        footerStarPrompt: 'Enjoying it? Support us with a Star on GitHub'
     }
 };
 
