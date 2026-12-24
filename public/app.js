@@ -1595,10 +1595,10 @@ function highlightTextNode(textNode, searchTerm) {
 
 /**
  * 递归遍历 DOM 节点，对文本节点应用高亮
- * 跳过 code, pre, script, style 等标签
+ * 跳过 code, pre, script, style, button 以及注入的辅助控件
  */
 function highlightElement(element, searchTerm) {
-    const skipTags = new Set(['CODE', 'PRE', 'SCRIPT', 'STYLE', 'TEXTAREA', 'INPUT']);
+    const skipTags = new Set(['CODE', 'PRE', 'SCRIPT', 'STYLE', 'TEXTAREA', 'INPUT', 'BUTTON']);
 
     const walker = document.createTreeWalker(
         element,
@@ -1609,10 +1609,14 @@ function highlightElement(element, searchTerm) {
                 if (!node.nodeValue.trim()) {
                     return NodeFilter.FILTER_REJECT;
                 }
-                // 检查父节点是否在跳过列表中
+                // 检查父节点是否在跳过列表中或属于注入的辅助控件
                 let parent = node.parentNode;
                 while (parent && parent !== element) {
-                    if (skipTags.has(parent.tagName)) {
+                    if (
+                        skipTags.has(parent.tagName) ||
+                        parent.dataset?.copyIgnore === 'true' ||
+                        (parent.getAttribute && parent.getAttribute('data-copy-ignore') === 'true')
+                    ) {
                         return NodeFilter.FILTER_REJECT;
                     }
                     parent = parent.parentNode;
@@ -2034,7 +2038,7 @@ function setupCollapsibleBox(content, cfg) {
     });
 
     if (content.dataset.userToggled === 'true') {
-        updateCollapseButtonLabel(content, btn, cfg);
+        applyCollapseState(content, btn, cfg, content.dataset.expanded === 'true');
         return;
     }
 
@@ -2312,8 +2316,8 @@ function initializeMessageAnchors() {
     // 检查 URL hash 并滚动到目标留言
     scrollToTargetMessage();
 
-    // 添加分享按钮
-    addShareButtons();
+    // 确保所有留言都已注入复制与分享操作
+    enhanceMessageActions(document);
 }
 
 function scrollToTargetMessage() {
@@ -2332,32 +2336,6 @@ function scrollToTargetMessage() {
             }, 2000);
         }, 300);
     }
-}
-
-function addShareButtons(root = document) {
-    const scope = root && typeof root.querySelectorAll === 'function' ? root : document;
-    scope.querySelectorAll('li[data-message-id]').forEach(li => {
-        const timeEl = li.querySelector('[data-timestamp]');
-        if (!timeEl || timeEl.dataset.shareAdded) return;
-        timeEl.dataset.shareAdded = 'true';
-
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = 'msg-action-btn ml-2';
-        btn.dataset.copyIgnore = 'true';
-        btn.innerHTML = ICON_LINK_SVG;
-        btn.title = t('shareLink');
-        btn.setAttribute('aria-label', t('shareLink'));
-
-        btn.addEventListener('click', async () => {
-            const url = window.location.origin + window.location.pathname + '#msg-' + li.dataset.messageId;
-            const ok = await copyTextToClipboard(url);
-            flashCopyButton(btn, ok, null);
-            showToast(t(ok ? 'shareCopied' : 'copyFailure'), ok ? 'success' : 'error');
-        });
-
-        timeEl.parentNode.insertBefore(btn, timeEl.nextSibling);
-    });
 }
 
 /**

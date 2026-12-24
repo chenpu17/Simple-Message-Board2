@@ -1221,3 +1221,53 @@ async fn test_delete_nonexistent_reply() {
     let reply_count = repo.get_total_replies().await.unwrap();
     assert_eq!(reply_count, 1);
 }
+
+/// 测试首页默认主题跟随系统且默认加载 light 样式表
+#[actix_rt::test]
+async fn test_home_page_default_theme_follows_system() {
+    let repo = create_test_repo().await;
+
+    let app = test::init_service(
+        App::new()
+            .app_data(web::Data::new(repo))
+            .route("/", web::get().to(home)),
+    )
+    .await;
+
+    let req = test::TestRequest::get().uri("/").to_request();
+    let resp = test::call_service(&app, req).await;
+    assert!(resp.status().is_success());
+
+    let body = test::read_body(resp).await;
+    let html = String::from_utf8(body.to_vec()).unwrap();
+
+    assert!(html.contains(r#"href="/static/themes/theme-light.css" id="theme-stylesheet""#));
+    assert!(!html.contains(r#"href="/static/themes/theme-cyberpunk.css" id="theme-stylesheet""#));
+    assert!(html.contains("prefers-color-scheme: dark"));
+    assert!(html.contains("document.documentElement.dataset.theme = mode;"));
+}
+
+/// 测试数据看板默认主题跟随系统并支持三主题切换
+#[actix_rt::test]
+async fn test_dashboard_default_theme_and_three_theme_cycle() {
+    let repo = create_test_repo().await;
+
+    let app = test::init_service(
+        App::new()
+            .app_data(web::Data::new(repo))
+            .route("/dashboard", web::get().to(dashboard)),
+    )
+    .await;
+
+    let req = test::TestRequest::get().uri("/dashboard").to_request();
+    let resp = test::call_service(&app, req).await;
+    assert!(resp.status().is_success());
+
+    let body = test::read_body(resp).await;
+    let html = String::from_utf8(body.to_vec()).unwrap();
+
+    assert!(html.contains(r#"href="/static/themes/theme-light.css" id="theme-stylesheet""#));
+    assert!(!html.contains(r#"href="/static/themes/theme-cyberpunk.css" id="theme-stylesheet""#));
+    assert!(html.contains("prefers-color-scheme: dark"));
+    assert!(html.contains("['light', 'dark', 'cyberpunk']"));
+}
