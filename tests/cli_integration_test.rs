@@ -6,12 +6,7 @@ use std::process::Command;
 
 /// Helper to get the binary path
 fn get_binary_path() -> std::path::PathBuf {
-    // Use the debug binary built by cargo test
-    let mut path = std::env::current_exe().unwrap();
-    path.pop(); // Remove test executable name
-    path.pop(); // Remove 'deps' directory
-    path.push("message_board");
-    path
+    std::path::PathBuf::from(env!("CARGO_BIN_EXE_message_board"))
 }
 
 /// Test that --help works
