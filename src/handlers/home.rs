@@ -323,17 +323,21 @@ fn render_home_page(
     <title>简易留言板</title>
     <script>
         (function() {{
+            var mode = 'light';
             try {{
-                const storedTheme = localStorage.getItem('theme');
-                if (storedTheme === 'dark') {{
-                    document.documentElement.classList.add('dark');
-                }} else if (storedTheme === 'light') {{
-                }} else {{
-                    document.documentElement.classList.add('dark', 'cyberpunk');
+                var storedTheme = localStorage.getItem('theme');
+                if (storedTheme === 'light' || storedTheme === 'dark' || storedTheme === 'cyberpunk') {{
+                    mode = storedTheme;
+                }} else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {{
+                    mode = 'dark';
                 }}
-            }} catch (error) {{
+            }} catch (error) {{}}
+            if (mode === 'cyberpunk') {{
                 document.documentElement.classList.add('dark', 'cyberpunk');
+            }} else if (mode === 'dark') {{
+                document.documentElement.classList.add('dark');
             }}
+            document.documentElement.dataset.theme = mode;
         }})();
     </script>
     <script src="https://cdn.tailwindcss.com"></script>
@@ -364,7 +368,16 @@ fn render_home_page(
     <link rel="preconnect" href="https://fonts.bunny.net">
     <link href="https://fonts.bunny.net/css?family=inter:400,500,600|jetbrains-mono:400,500" rel="stylesheet" />
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github.min.css" referrerpolicy="no-referrer" />
-    <link rel="stylesheet" href="/static/themes/theme-cyberpunk.css" id="theme-stylesheet">
+    <link rel="stylesheet" href="/static/themes/theme-light.css" id="theme-stylesheet">
+    <script>
+        (function() {{
+            var link = document.getElementById('theme-stylesheet');
+            var mode = document.documentElement.dataset.theme;
+            if (link && (mode === 'dark' || mode === 'cyberpunk')) {{
+                link.href = '/static/themes/theme-' + mode + '.css';
+            }}
+        }})();
+    </script>
     <link rel="stylesheet" href="/static/app.css">
 </head>
 <body class="min-h-screen bg-background text-foreground" data-search-term="{}" data-page-size="{}" data-tag-filter="{}">

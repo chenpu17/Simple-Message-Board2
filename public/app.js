@@ -45,7 +45,12 @@ const translations = {
         emptyDefault: '还没有留言，快来留下第一条消息吧～',
         emptySearch: function ({ term }) { return '没有找到包含 "' + term + '" 的留言。'; },
         copyButton: '复制',
+        copyTable: '复制表格',
+        copyQuote: '复制引用',
+        tableLabel: '表格',
         copySuccess: '已复制',
+        copiedTable: '已复制表格 (TSV)',
+        copiedQuote: '已复制引用',
         copyFailure: '复制失败',
         deleteButton: '删除',
         codeFallback: '代码',
@@ -64,7 +69,13 @@ const translations = {
         timeHoursAgo: function ({ n }) { return n + ' 小时前'; },
         timeDaysAgo: function ({ n }) { return n + ' 天前'; },
         expandText: '展开全文',
+        expandWithLines: function ({ lines }) { return '展开全文（约还有 ' + lines + ' 行）'; },
         collapseText: '收起',
+        expandReply: '展开',
+        collapseReply: '收起',
+        repliesHeaderCount: function ({ n }) { return '回复 (' + n + ')'; },
+        expandRepliesAll: '展开回复',
+        collapseRepliesAll: '收起回复',
         tabEdit: '编辑',
         tabPreview: '预览',
         shareLink: '复制链接',
@@ -127,7 +138,12 @@ const translations = {
         emptyDefault: 'No messages yet — be the first!',
         emptySearch: function ({ term }) { return 'No messages found containing "' + term + '".'; },
         copyButton: 'Copy',
+        copyTable: 'Copy Table',
+        copyQuote: 'Copy Quote',
+        tableLabel: 'Table',
         copySuccess: 'Copied',
+        copiedTable: 'Copied table (TSV)',
+        copiedQuote: 'Copied quote',
         copyFailure: 'Copy failed',
         deleteButton: 'Delete',
         codeFallback: 'Code',
@@ -146,7 +162,13 @@ const translations = {
         timeHoursAgo: function ({ n }) { return n + ' hr ago'; },
         timeDaysAgo: function ({ n }) { return n + ' day' + (n === 1 ? '' : 's') + ' ago'; },
         expandText: 'Show more',
+        expandWithLines: function ({ lines }) { return 'Show more (~' + lines + ' more lines)'; },
         collapseText: 'Show less',
+        expandReply: 'Expand',
+        collapseReply: 'Collapse',
+        repliesHeaderCount: function ({ n }) { return 'Replies (' + n + ')'; },
+        expandRepliesAll: 'Show replies',
+        collapseRepliesAll: 'Hide replies',
         tabEdit: 'Edit',
         tabPreview: 'Preview',
         shareLink: 'Copy link',
@@ -209,7 +231,9 @@ function applyLanguage(mode) {
     currentLanguage = mode;
     const languageOption = LANGUAGE_OPTIONS[mode] || LANGUAGE_OPTIONS.zh;
     document.documentElement.setAttribute('lang', languageOption.locale);
-    const themeMode = document.documentElement.classList.contains('dark') ? 'dark' : 'light';
+    const themeMode = document.documentElement.classList.contains('cyberpunk')
+        ? 'cyberpunk'
+        : (document.documentElement.classList.contains('dark') ? 'dark' : 'light');
 
     document.querySelectorAll('[data-i18n]').forEach((element) => {
         const key = element.dataset.i18n;
@@ -243,6 +267,7 @@ function applyLanguage(mode) {
     document.title = t('headerTitle', {}, mode);
     updateThemeToggle(themeMode);
     updateLanguageToggle(mode);
+    refreshDynamicLabels();
 }
 
 function initializeLanguage() {
@@ -287,7 +312,7 @@ function persistLanguage(value) {
 function initializeTheme() {
     const root = document.documentElement;
     const themeToggle = document.getElementById('theme-toggle');
-    const media = window.matchMedia('(prefers-color-scheme: dark)');
+    const media = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
 
     let stored = null;
     try {
@@ -296,13 +321,11 @@ function initializeTheme() {
         stored = null;
     }
 
-    const initial = ['light', 'dark', 'cyberpunk'].includes(stored) ? stored : 'cyberpunk';
+    const initial = ['light', 'dark', 'cyberpunk'].includes(stored)
+        ? stored
+        : (media && media.matches ? 'dark' : 'light');
 
     applyTheme(initial);
-
-    if (!stored) {
-        persistTheme(initial);
-    }
 
     themeToggle?.addEventListener('click', () => {
         let nextTheme = 'light';
@@ -324,14 +347,14 @@ function initializeTheme() {
         applyTheme(nextTheme);
     });
 
-    media.addEventListener('change', (event) => {
+    media?.addEventListener('change', (event) => {
         let saved = null;
         try {
             saved = localStorage.getItem('theme');
         } catch (error) {
             saved = null;
         }
-        if (saved) return;
+        if (saved && ['light', 'dark', 'cyberpunk'].includes(saved)) return;
         applyTheme(event.matches ? 'dark' : 'light');
     });
 }
@@ -356,7 +379,7 @@ function loadThemeCSS(theme) {
     const validThemes = ['light', 'dark', 'cyberpunk'];
     if (!validThemes.includes(theme)) {
         console.warn('Invalid theme:', theme);
-        theme = 'cyberpunk';
+        theme = 'light';
     }
 
     const themeId = 'theme-stylesheet';
@@ -536,7 +559,7 @@ function initializeMarkdownRendering() {
         });
     }
 
-    renderMarkdownElements(document);
+    renderMarkdownElements(document, '.message-content[data-markdown]');
 
     // 应用搜索高亮
     applySearchHighlight();
@@ -561,29 +584,218 @@ function renderMarkdownElements(root = document, selector = '[data-markdown]') {
     });
 
     if (window.hljs) {
-        const codeBlocks = scope.querySelectorAll('[data-markdown] pre code');
-        codeBlocks.forEach((block) => window.hljs.highlightElement(block));
+        const codeBlocks = scope.querySelectorAll(selector + ' pre code');
+        codeBlocks.forEach((block) => {
+            if (block.dataset.highlighted !== 'yes') {
+                window.hljs.highlightElement(block);
+            }
+        });
     }
 
     enhanceCodeBlocks(scope);
+    enhanceRichBlocks(scope);
+}
+
+const ICON_COPY_SVG = '<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>';
+const ICON_LINK_SVG = '<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>';
+const ICON_CHEVRON_SVG = '<svg class="collapsible-chevron" xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
+const ICON_REPLIES_SVG = '<svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 21 1.9-5.7a8.5 8.5 0 1 1 3.8 3.8z"/></svg>';
+
+function execCommandCopy(text) {
+    const value = String(text ?? '');
+    const activeEl = document.activeElement;
+    const selection = window.getSelection ? window.getSelection() : null;
+    const savedRanges = [];
+
+    if (selection && selection.rangeCount > 0) {
+        for (let i = 0; i < selection.rangeCount; i++) {
+            savedRanges.push(selection.getRangeAt(i).cloneRange());
+        }
+    }
+
+    const textarea = document.createElement('textarea');
+    textarea.value = value;
+    textarea.setAttribute('readonly', '');
+    textarea.setAttribute('aria-hidden', 'true');
+    textarea.style.cssText = 'position:fixed;top:0;left:-9999px;width:1px;height:1px;padding:0;border:0;opacity:0;pointer-events:none;font-size:16px;';
+    document.body.appendChild(textarea);
+
+    let ok = false;
+    try {
+        if (typeof textarea.focus === 'function') {
+            try {
+                textarea.focus({ preventScroll: true });
+            } catch (_) {
+                textarea.focus();
+            }
+        }
+        textarea.select();
+        textarea.setSelectionRange(0, value.length);
+        ok = Boolean(document.execCommand('copy'));
+    } catch (_) {
+        ok = false;
+    } finally {
+        document.body.removeChild(textarea);
+        if (selection) {
+            try {
+                selection.removeAllRanges();
+                savedRanges.forEach((range) => selection.addRange(range));
+            } catch (_) {
+                // ignore selection restore errors
+            }
+        }
+        if (activeEl && activeEl !== document.body && typeof activeEl.focus === 'function') {
+            try {
+                activeEl.focus({ preventScroll: true });
+            } catch (_) {
+                // ignore focus restore errors
+            }
+        }
+    }
+    return ok;
+}
+
+async function copyTextToClipboard(text) {
+    const value = String(text ?? '');
+    if (
+        window.isSecureContext &&
+        navigator.clipboard &&
+        typeof navigator.clipboard.writeText === 'function'
+    ) {
+        try {
+            await navigator.clipboard.writeText(value);
+            return true;
+        } catch (_) {
+            // Fall through to execCommand fallback
+        }
+    }
+    return execCommandCopy(value);
 }
 
 function fallbackCopy(text, onComplete) {
-    const textarea = document.createElement('textarea');
-    textarea.value = text;
-    textarea.setAttribute('readonly', '');
-    textarea.style.position = 'absolute';
-    textarea.style.left = '-9999px';
-    document.body.appendChild(textarea);
-    textarea.select();
-    try {
-        document.execCommand('copy');
-        onComplete('copySuccess');
-    } catch (error) {
-        onComplete('copyFailure');
-    } finally {
-        document.body.removeChild(textarea);
+    const ok = execCommandCopy(text);
+    if (typeof onComplete === 'function') {
+        onComplete(ok ? 'copySuccess' : 'copyFailure');
     }
+    return ok;
+}
+
+function flashCopyButton(button, success, defaultLabelKey) {
+    if (!button) return;
+    const labelEl = button.querySelector('.btn-label');
+    if (button._copyResetTimer) {
+        clearTimeout(button._copyResetTimer);
+    }
+
+    button.classList.remove('is-copied', 'is-copy-error');
+    button.classList.add(success ? 'is-copied' : 'is-copy-error');
+    if (labelEl) {
+        labelEl.textContent = success ? t('copySuccess') : t('copyFailure');
+    }
+
+    button._copyResetTimer = setTimeout(() => {
+        button.classList.remove('is-copied', 'is-copy-error');
+        if (labelEl && defaultLabelKey) {
+            labelEl.textContent = t(defaultLabelKey);
+        }
+        button._copyResetTimer = null;
+    }, 1600);
+}
+
+function tableToTsv(table) {
+    if (!table) return '';
+    const rows = Array.from(table.querySelectorAll('tr')).filter(
+        (row) => row.closest('table') === table
+    );
+    const lines = rows.map((row) => {
+        const cells = Array.from(row.children).filter(
+            (cell) => cell.tagName === 'TH' || cell.tagName === 'TD'
+        );
+        return cells
+            .map((cell) => (cell.textContent || '').replace(/\s+/g, ' ').trim())
+            .join('\t');
+    }).filter((line) => line.length > 0);
+    return lines.join('\n');
+}
+
+function serializeCleanNode(node, listDepth = 0) {
+    if (!node) return '';
+    if (node.nodeType === Node.TEXT_NODE) {
+        return node.nodeValue || '';
+    }
+    if (node.nodeType !== Node.ELEMENT_NODE) {
+        return '';
+    }
+    if (
+        node.dataset?.copyIgnore === 'true' ||
+        node.getAttribute('data-copy-ignore') === 'true' ||
+        node.tagName === 'SCRIPT' ||
+        node.tagName === 'STYLE' ||
+        node.tagName === 'BUTTON'
+    ) {
+        return '';
+    }
+
+    const tag = node.tagName;
+    if (tag === 'BR') {
+        return '\n';
+    }
+    if (tag === 'HR') {
+        return '\n---\n';
+    }
+    if (tag === 'TABLE') {
+        const tsv = tableToTsv(node);
+        return tsv ? '\n' + tsv + '\n' : '';
+    }
+    if (tag === 'PRE') {
+        const code = node.querySelector('code') || node;
+        const text = (code.textContent || '').replace(/\r\n/g, '\n').replace(/\n$/, '');
+        return '\n' + text + '\n';
+    }
+    if (tag === 'UL' || tag === 'OL') {
+        const indent = '  '.repeat(listDepth);
+        let idx = 0;
+        const items = [];
+        Array.from(node.children).forEach((child) => {
+            if (child.tagName !== 'LI') return;
+            idx += 1;
+            const prefix = tag === 'OL' ? idx + '. ' : '- ';
+            const parts = [];
+            Array.from(child.childNodes).forEach((sub) => {
+                if (sub.nodeType === Node.ELEMENT_NODE && (sub.tagName === 'UL' || sub.tagName === 'OL')) {
+                    const nested = serializeCleanNode(sub, listDepth + 1).trimEnd();
+                    if (nested) parts.push('\n' + nested);
+                } else {
+                    parts.push(serializeCleanNode(sub, listDepth + 1));
+                }
+            });
+            const body = parts.join('').replace(/^\n+|\n+$/g, '');
+            items.push(indent + prefix + body);
+        });
+        return '\n' + items.join('\n') + '\n';
+    }
+
+    const childText = Array.from(node.childNodes)
+        .map((child) => serializeCleanNode(child, listDepth))
+        .join('');
+
+    const blockTags = new Set([
+        'P', 'DIV', 'SECTION', 'ARTICLE', 'BLOCKQUOTE',
+        'H1', 'H2', 'H3', 'H4', 'H5', 'H6', 'LI'
+    ]);
+    if (blockTags.has(tag)) {
+        return '\n' + childText + '\n';
+    }
+    return childText;
+}
+
+function extractCleanPlainText(element) {
+    if (!element) return '';
+    return serializeCleanNode(element, 0)
+        .replace(/\r\n/g, '\n')
+        .replace(/[ \t]+$/gm, '')
+        .replace(/\n{3,}/g, '\n\n')
+        .trim();
 }
 
 function wrapCodeBlock(pre) {
@@ -603,6 +815,7 @@ function wrapCodeBlock(pre) {
 
     const header = document.createElement('div');
     header.className = 'flex items-center justify-between border-b border-border/70 bg-muted/50 px-4 py-2 text-[11px] font-semibold uppercase tracking-[0.2em] text-muted-foreground';
+    header.dataset.copyIgnore = 'true';
 
     const title = document.createElement('span');
     const languageMatch = (codeElement.className || '').match(/language-([\w-]+)/i);
@@ -620,27 +833,14 @@ function wrapCodeBlock(pre) {
 
     const copyButton = document.createElement('button');
     copyButton.type = 'button';
-    copyButton.className = 'inline-flex items-center gap-1 rounded-md border border-input bg-background px-2.5 py-1 text-[11px] font-medium tracking-wide text-foreground shadow-sm transition hover:bg-accent hover:text-accent-foreground focus-visible:outline focus-visible:ring-2 focus-visible:ring-ring';
-    copyButton.dataset.i18n = 'copyButton';
-    copyButton.textContent = t('copyButton');
+    copyButton.className = 'code-copy-btn inline-flex items-center gap-1 rounded-md border border-input bg-background px-2.5 py-1 text-[11px] font-medium tracking-wide text-foreground shadow-sm transition hover:bg-accent hover:text-accent-foreground focus-visible:outline focus-visible:ring-2 focus-visible:ring-ring';
+    copyButton.innerHTML = ICON_COPY_SVG + '<span class="btn-label" data-i18n="copyButton">' + escapeHtmlClient(t('copyButton')) + '</span>';
 
-    copyButton.addEventListener('click', () => {
-        const originalText = codeElement.innerText;
-
-        const finish = (messageKey) => {
-            const type = messageKey === 'copySuccess' ? 'success' : 'error';
-            showToast(t(messageKey), type);
-        };
-
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-            navigator.clipboard.writeText(originalText).then(() => {
-                finish('copySuccess');
-            }).catch(() => {
-                fallbackCopy(originalText, finish);
-            });
-        } else {
-            fallbackCopy(originalText, finish);
-        }
+    copyButton.addEventListener('click', async () => {
+        const originalText = codeElement.textContent || '';
+        const ok = await copyTextToClipboard(originalText);
+        flashCopyButton(copyButton, ok, 'copyButton');
+        showToast(t(ok ? 'copySuccess' : 'copyFailure'), ok ? 'success' : 'error');
     });
 
     actions.appendChild(copyButton);
@@ -660,6 +860,215 @@ function wrapCodeBlock(pre) {
     }
 }
 
+function enhanceRichBlocks(root = document) {
+    const scope = root && typeof root.querySelectorAll === 'function' ? root : document;
+
+    // 为引用块添加复制按钮（跳过嵌套引用）
+    scope.querySelectorAll('[data-markdown] blockquote').forEach((bq) => {
+        if (bq.dataset.enhanced === 'true') return;
+        if (bq.parentElement?.closest('blockquote')) return;
+        bq.dataset.enhanced = 'true';
+
+        const wrapper = document.createElement('div');
+        wrapper.className = 'quote-copy-wrapper';
+
+        const copyBtn = document.createElement('button');
+        copyBtn.type = 'button';
+        copyBtn.className = 'block-copy-btn';
+        copyBtn.dataset.copyIgnore = 'true';
+        copyBtn.dataset.i18nTitle = 'copyQuote';
+        copyBtn.title = t('copyQuote');
+        copyBtn.setAttribute('aria-label', t('copyQuote'));
+        copyBtn.innerHTML = ICON_COPY_SVG + '<span class="btn-label" data-i18n="copyButton">' + escapeHtmlClient(t('copyButton')) + '</span>';
+
+        copyBtn.addEventListener('click', async (event) => {
+            event.stopPropagation();
+            const text = extractCleanPlainText(bq);
+            const ok = await copyTextToClipboard(text);
+            flashCopyButton(copyBtn, ok, 'copyButton');
+            showToast(t(ok ? 'copiedQuote' : 'copyFailure'), ok ? 'success' : 'error');
+        });
+
+        const parent = bq.parentNode;
+        if (parent) {
+            parent.replaceChild(wrapper, bq);
+            wrapper.appendChild(bq);
+            wrapper.appendChild(copyBtn);
+        }
+    });
+
+    // 为表格添加 TSV 复制工具栏和横向滚动容器
+    scope.querySelectorAll('[data-markdown] table').forEach((table) => {
+        if (table.dataset.enhanced === 'true') return;
+        if (table.parentElement?.closest('table')) return;
+        table.dataset.enhanced = 'true';
+
+        const wrapper = document.createElement('div');
+        wrapper.className = 'table-copy-wrapper';
+
+        const header = document.createElement('div');
+        header.className = 'table-copy-header';
+        header.dataset.copyIgnore = 'true';
+
+        const title = document.createElement('span');
+        title.dataset.i18n = 'tableLabel';
+        title.textContent = t('tableLabel');
+
+        const copyBtn = document.createElement('button');
+        copyBtn.type = 'button';
+        copyBtn.className = 'block-copy-btn';
+        copyBtn.dataset.copyIgnore = 'true';
+        copyBtn.dataset.i18nTitle = 'copyTable';
+        copyBtn.title = t('copyTable');
+        copyBtn.setAttribute('aria-label', t('copyTable'));
+        copyBtn.innerHTML = ICON_COPY_SVG + '<span class="btn-label" data-i18n="copyTable">' + escapeHtmlClient(t('copyTable')) + '</span>';
+
+        copyBtn.addEventListener('click', async (event) => {
+            event.stopPropagation();
+            const tsv = tableToTsv(table);
+            const ok = await copyTextToClipboard(tsv);
+            flashCopyButton(copyBtn, ok, 'copyTable');
+            showToast(t(ok ? 'copiedTable' : 'copyFailure'), ok ? 'success' : 'error');
+        });
+
+        header.appendChild(title);
+        header.appendChild(copyBtn);
+
+        const scrollBox = document.createElement('div');
+        scrollBox.className = 'table-scroll-container';
+
+        const parent = table.parentNode;
+        if (parent) {
+            parent.replaceChild(wrapper, table);
+            scrollBox.appendChild(table);
+            wrapper.appendChild(header);
+            wrapper.appendChild(scrollBox);
+        }
+    });
+}
+
+function createCopyActionButton(className, iconSvg, labelKey, titleKey) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = className;
+    btn.dataset.copyIgnore = 'true';
+    btn.dataset.i18nTitle = titleKey || labelKey;
+    const titleText = t(titleKey || labelKey);
+    btn.title = titleText;
+    btn.setAttribute('aria-label', titleText);
+    btn.innerHTML = iconSvg + (labelKey ? '<span class="btn-label" data-i18n="' + labelKey + '">' + escapeHtmlClient(t(labelKey)) + '</span>' : '');
+    return btn;
+}
+
+function enhanceMessageActions(root = document) {
+    const scope = root && typeof root.querySelectorAll === 'function' ? root : document;
+    const items = [];
+    if (scope.matches && scope.matches('li[data-message-id]')) {
+        items.push(scope);
+    }
+    scope.querySelectorAll('li[data-message-id]').forEach((li) => items.push(li));
+
+    items.forEach((li) => {
+        if (li.dataset.actionsEnhanced === 'true') return;
+        const contentEl = li.querySelector('.message-content');
+        if (!contentEl) return;
+
+        li.dataset.actionsEnhanced = 'true';
+        if (!li.id && li.dataset.messageId) {
+            li.id = 'msg-' + li.dataset.messageId;
+        }
+
+        const cardBody = contentEl.closest('.flex-1') || li;
+        const timeEl = cardBody.querySelector('[data-timestamp]') || cardBody.querySelector('p');
+        if (!timeEl) return;
+
+        let headerRow = timeEl.parentElement;
+        if (!headerRow || headerRow.classList.contains('flex-1')) {
+            headerRow = document.createElement('div');
+            headerRow.className = 'msg-header-row flex items-center gap-2 mb-2';
+            timeEl.classList.remove('mb-2');
+            timeEl.parentNode.insertBefore(headerRow, timeEl);
+            headerRow.appendChild(timeEl);
+        } else {
+            headerRow.classList.add('msg-header-row');
+        }
+
+        const actions = document.createElement('div');
+        actions.className = 'msg-actions';
+        actions.dataset.copyIgnore = 'true';
+
+        // 单一复制按钮：原样复制 data-markdown 源码，缺省时回退到纯文本
+        const copyBtn = createCopyActionButton('msg-action-btn', ICON_COPY_SVG, 'copyButton', 'copyButton');
+        copyBtn.dataset.action = 'copy-text';
+        copyBtn.addEventListener('click', async () => {
+            const rawMarkdown = contentEl.getAttribute('data-markdown');
+            const text = rawMarkdown !== null && rawMarkdown !== ''
+                ? rawMarkdown
+                : extractCleanPlainText(contentEl);
+            const ok = await copyTextToClipboard(text);
+            flashCopyButton(copyBtn, ok, 'copyButton');
+            showToast(t(ok ? 'copySuccess' : 'copyFailure'), ok ? 'success' : 'error');
+        });
+        actions.appendChild(copyBtn);
+
+        // 分享锚点链接按钮（统一使用 HTTP 安全的 copyTextToClipboard）
+        const shareBtn = createCopyActionButton('msg-action-btn', ICON_LINK_SVG, null, 'shareLink');
+        shareBtn.dataset.action = 'share-link';
+        shareBtn.addEventListener('click', async () => {
+            const url = window.location.origin + window.location.pathname + '#msg-' + li.dataset.messageId;
+            const ok = await copyTextToClipboard(url);
+            flashCopyButton(shareBtn, ok, null);
+            showToast(t(ok ? 'shareCopied' : 'copyFailure'), ok ? 'success' : 'error');
+        });
+        actions.appendChild(shareBtn);
+        timeEl.dataset.shareAdded = 'true';
+
+        headerRow.appendChild(actions);
+    });
+}
+
+function enhanceReplyActions(root = document) {
+    const scope = root && typeof root.querySelectorAll === 'function' ? root : document;
+    scope.querySelectorAll('.reply-item').forEach((replyItem) => {
+        if (replyItem.dataset.actionsEnhanced === 'true') return;
+        const contentEl = replyItem.querySelector('.reply-content');
+        if (!contentEl) return;
+
+        replyItem.dataset.actionsEnhanced = 'true';
+
+        const bodyCol = contentEl.closest('.flex-1') || contentEl.parentElement;
+        const timeEl = bodyCol ? (bodyCol.querySelector('[data-timestamp]') || bodyCol.querySelector('p')) : null;
+        if (!timeEl) return;
+
+        let metaRow = timeEl.parentElement;
+        if (!metaRow || !metaRow.classList.contains('reply-meta-row')) {
+            metaRow = document.createElement('div');
+            metaRow.className = 'reply-meta-row';
+            timeEl.parentNode.insertBefore(metaRow, timeEl);
+            metaRow.appendChild(timeEl);
+        }
+
+        const actions = document.createElement('div');
+        actions.className = 'reply-actions';
+        actions.dataset.copyIgnore = 'true';
+
+        const copyBtn = createCopyActionButton('reply-action-btn', ICON_COPY_SVG, 'copyButton', 'copyButton');
+        copyBtn.dataset.action = 'copy-reply';
+        copyBtn.addEventListener('click', async () => {
+            const rawMarkdown = contentEl.getAttribute('data-markdown');
+            const text = rawMarkdown !== null && rawMarkdown !== ''
+                ? rawMarkdown
+                : extractCleanPlainText(contentEl);
+            const ok = await copyTextToClipboard(text);
+            flashCopyButton(copyBtn, ok, 'copyButton');
+            showToast(t(ok ? 'copySuccess' : 'copyFailure'), ok ? 'success' : 'error');
+        });
+        actions.appendChild(copyBtn);
+
+        metaRow.appendChild(actions);
+    });
+}
+
 function showToast(message, type = 'default') {
     let container = document.getElementById('toast-container');
     if (!container) {
@@ -676,6 +1085,10 @@ function showToast(message, type = 'default') {
     if (type === 'success') {
         const iconSpan = document.createElement('span');
         iconSpan.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>';
+        toast.appendChild(iconSpan);
+    } else if (type === 'error') {
+        const iconSpan = document.createElement('span');
+        iconSpan.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/></svg>';
         toast.appendChild(iconSpan);
     }
 
@@ -766,12 +1179,14 @@ function initializeAutoRefresh() {
     setInterval(pollNewMessages, POLL_INTERVAL);
 }
 
-function renderReplyItemClient(reply, messageId, currentPage, searchTerm, tagFilter) {
+function renderReplyItemClient(reply, messageId, currentPage, searchTerm, tagFilter, pageSize = Number(document.body?.dataset.pageSize) || 20) {
     const safeMarkdown = escapeAttributeClient(reply.content);
     const fallbackHtml = escapeHtmlClient(reply.content);
     const displayTime = formatDisplayTimeClient(reply.created_at);
+    const safeTimestamp = escapeAttributeClient(reply.created_at || '');
     const searchHidden = searchTerm ? '<input type="hidden" name="q" value="' + escapeAttributeClient(searchTerm) + '">' : '';
     const tagHidden = tagFilter ? '<input type="hidden" name="tag" value="' + escapeAttributeClient(tagFilter) + '">' : '';
+    const pageSizeHidden = '<input type="hidden" name="page_size" value="' + pageSize + '">';
 
     return '<div class="reply-item group/item flex gap-3 py-3 first:pt-0 last:pb-0" data-reply-id="' + reply.id + '">' +
         '<div class="flex-shrink-0 mt-1">' +
@@ -780,12 +1195,13 @@ function renderReplyItemClient(reply, messageId, currentPage, searchTerm, tagFil
         '</div>' +
         '</div>' +
         '<div class="flex-1 min-w-0">' +
-        '<p class="text-[10px] font-medium text-muted-foreground mb-1">' + displayTime + '</p>' +
+        '<p class="text-[10px] font-medium text-muted-foreground mb-1" data-timestamp="' + safeTimestamp + '">' + displayTime + '</p>' +
         '<div class="reply-content prose prose-slate max-w-none text-xs dark:prose-invert" data-markdown="' + safeMarkdown + '">' + fallbackHtml + '</div>' +
         '</div>' +
         '<form action="/delete-reply" method="post" class="flex-shrink-0 self-start opacity-0 group-hover/item:opacity-100 transition-opacity">' +
         '<input type="hidden" name="id" value="' + reply.id + '">' +
         '<input type="hidden" name="page" value="' + currentPage + '">' +
+        pageSizeHidden +
         searchHidden +
         tagHidden +
         '<button type="submit" class="inline-flex h-6 w-6 items-center justify-center rounded text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition" data-i18n-title="deleteButton">' +
@@ -795,16 +1211,17 @@ function renderReplyItemClient(reply, messageId, currentPage, searchTerm, tagFil
         '</div>';
 }
 
-function renderRepliesSectionClient(replies = [], messageId, currentPage, searchTerm, tagFilter) {
+function renderRepliesSectionClient(replies = [], messageId, currentPage, searchTerm, tagFilter, pageSize = Number(document.body?.dataset.pageSize) || 20) {
     const repliesHtml = replies.length > 0
         ? '<div class="replies-list divide-y divide-border/50">' +
-        replies.map((reply) => renderReplyItemClient(reply, messageId, currentPage, searchTerm, tagFilter)).join('') +
+        replies.map((reply) => renderReplyItemClient(reply, messageId, currentPage, searchTerm, tagFilter, pageSize)).join('') +
         '</div>'
         : '';
 
     const replyCount = replies.length > 0 ? '<span class="text-[10px] text-muted-foreground/70">(' + replies.length + ')</span>' : '';
     const searchHidden = searchTerm ? '<input type="hidden" name="q" value="' + escapeAttributeClient(searchTerm) + '">' : '';
     const tagHidden = tagFilter ? '<input type="hidden" name="tag" value="' + escapeAttributeClient(tagFilter) + '">' : '';
+    const pageSizeHidden = '<input type="hidden" name="page_size" value="' + pageSize + '">';
 
     return '<div class="replies-section border-t border-border/50 mx-5 px-0 pb-5 pt-4">' +
         repliesHtml +
@@ -817,6 +1234,7 @@ function renderRepliesSectionClient(replies = [], messageId, currentPage, search
         '<form action="/reply" method="post" class="reply-form hidden mt-3" data-message-id="' + messageId + '">' +
         '<input type="hidden" name="message_id" value="' + messageId + '">' +
         '<input type="hidden" name="page" value="' + currentPage + '">' +
+        pageSizeHidden +
         searchHidden +
         tagHidden +
         '<div class="flex gap-2">' +
@@ -888,23 +1306,31 @@ function insertNewMessage(message, listElement, pageSize = Number(document.body?
         message.id,
         currentPage,
         searchTerm,
-        tagFilter
+        tagFilter,
+        pageSize
     );
 
+    const safeTimestamp = escapeAttributeClient(message.created_at || '');
+    const pageSizeHidden = '<input type="hidden" name="page_size" value="' + pageSize + '">';
+
     const li = document.createElement('li');
-    li.className = 'group/reply rounded-xl border border-border bg-card text-card-foreground shadow-sm transition hover:-translate-y-[1px] hover:shadow-md';
+    li.id = 'msg-' + message.id;
+    li.className = 'message-item group/reply rounded-xl border border-border bg-card text-card-foreground shadow-sm transition hover:-translate-y-[1px] hover:shadow-md';
     li.dataset.messageId = message.id;
     li.style.animation = 'slideIn 0.35s ease-out';
 
     li.innerHTML = '<div class="flex flex-col gap-4 p-5 sm:flex-row sm:items-start sm:justify-between sm:gap-6">' +
         '<div class="flex-1 min-w-0">' +
-        '<p class="text-xs font-medium text-muted-foreground mb-2">' + displayTime + '</p>' +
+        '<div class="msg-header-row flex items-center gap-2 mb-2">' +
+        '<p class="text-xs font-medium text-muted-foreground/60" data-timestamp="' + safeTimestamp + '">' + displayTime + '</p>' +
+        '</div>' +
         '<div class="message-content prose prose-slate max-w-none text-sm dark:prose-invert" data-markdown="' + safeMarkdown + '">' + fallbackHtml + '</div>' +
         tagsHtml +
         '</div>' +
         '<form action="/delete" method="post" class="flex shrink-0 items-center justify-end sm:self-start">' +
         '<input type="hidden" name="id" value="' + message.id + '">' +
         '<input type="hidden" name="page" value="' + currentPage + '">' +
+        pageSizeHidden +
         searchHidden +
         tagHidden +
         '<button type="submit" class="inline-flex h-9 items-center justify-center whitespace-nowrap rounded-md border border-destructive/40 bg-destructive/10 px-3 text-xs font-medium text-destructive shadow-sm transition hover:bg-destructive hover:text-destructive-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" data-i18n-title="deleteButton">' +
@@ -917,7 +1343,7 @@ function insertNewMessage(message, listElement, pageSize = Number(document.body?
 
     listElement.insertBefore(li, listElement.firstChild);
 
-    renderMarkdownElements(li);
+    renderMarkdownElements(li, '.message-content[data-markdown]');
 
     // 应用响应式标签显示
     const tagsContainer = li.querySelector('.message-tags');
@@ -926,7 +1352,11 @@ function insertNewMessage(message, listElement, pageSize = Number(document.body?
     }
 
     initializeReplyForms(li);
+    enhanceMessageActions(li);
+    enhanceReplyActions(li);
+    updateRelativeTimes(li);
     initializeCollapsibleContent(li);
+    initializeReplyCompression(li);
     trimMessageList(listElement, pageSize);
 }
 
@@ -1112,6 +1542,7 @@ window.addEventListener('resize', () => {
     clearTimeout(resizeTimer);
     resizeTimer = setTimeout(() => {
         initializeResponsiveTags();
+        remeasureAllCollapsible();
     }, 200);
 });
 
@@ -1433,8 +1864,9 @@ function formatRelativeTime(isoString) {
 /**
  * 更新所有相对时间显示
  */
-function updateRelativeTimes() {
-    document.querySelectorAll('[data-timestamp]').forEach((el) => {
+function updateRelativeTimes(root = document) {
+    const scope = root && typeof root.querySelectorAll === 'function' ? root : document;
+    scope.querySelectorAll('[data-timestamp]').forEach((el) => {
         const iso = el.dataset.timestamp;
         if (iso) {
             el.textContent = formatRelativeTime(iso);
@@ -1455,63 +1887,354 @@ function initializeRelativeTime() {
     relativeTimeInterval = setInterval(updateRelativeTimes, 60000);
 }
 
+const MESSAGE_COLLAPSE_CONFIG = {
+    threshold: 300,
+    collapsedHeight: 220,
+    expandedHeight: 420,
+    scrollClass: 'message-scrollable',
+    btnModifier: '',
+    isReply: false
+};
+
+const REPLY_COLLAPSE_CONFIG = {
+    threshold: 180,
+    collapsedHeight: 120,
+    expandedHeight: 280,
+    scrollClass: 'reply-scrollable',
+    btnModifier: 'collapsible-btn--reply',
+    isReply: true
+};
+
+function getHiddenLineEstimate(content, collapsedHeight) {
+    const lineHeight = parseFloat(window.getComputedStyle(content).lineHeight) || 24;
+    const hiddenPx = Math.max(0, content.scrollHeight - collapsedHeight);
+    return Math.max(1, Math.round(hiddenPx / lineHeight));
+}
+
+function updateCollapseButtonLabel(content, btn, cfg) {
+    if (!btn) return;
+    const expanded = content.dataset.expanded === 'true';
+    const labelEl = btn.querySelector('.collapsible-label');
+    let text;
+    if (cfg.isReply) {
+        text = expanded ? t('collapseReply') : t('expandReply');
+    } else if (expanded) {
+        text = t('collapseText');
+    } else {
+        const hiddenLines = Number(content.dataset.hiddenLines) || getHiddenLineEstimate(content, cfg.collapsedHeight);
+        text = hiddenLines > 0 ? t('expandWithLines', { lines: hiddenLines }) : t('expandText');
+    }
+    if (labelEl) {
+        labelEl.textContent = text;
+    } else {
+        btn.textContent = text;
+    }
+    btn.setAttribute('aria-expanded', expanded ? 'true' : 'false');
+}
+
+function applyCollapseState(content, btn, cfg, expanded) {
+    if (expanded) {
+        content.style.maxHeight = cfg.expandedHeight + 'px';
+        content.style.overflowY = 'auto';
+        content.dataset.expanded = 'true';
+        content.classList.remove('is-collapsed');
+        content.classList.add('is-expanded');
+    } else {
+        content.scrollTop = 0;
+        content.style.maxHeight = cfg.collapsedHeight + 'px';
+        content.style.overflowY = 'hidden';
+        content.dataset.expanded = 'false';
+        content.classList.remove('is-expanded');
+        content.classList.add('is-collapsed');
+    }
+    updateCollapseButtonLabel(content, btn, cfg);
+}
+
+function findBelowFoldSearchMatch(content, collapsedHeight) {
+    const marks = content.querySelectorAll('mark.search-highlight');
+    if (marks.length === 0) return null;
+    const containerRect = content.getBoundingClientRect();
+    for (const mark of marks) {
+        const offsetTop = mark.getBoundingClientRect().top - containerRect.top + content.scrollTop;
+        if (offsetTop >= collapsedHeight - 24) {
+            return { mark, offsetTop };
+        }
+    }
+    return null;
+}
+
+function setupCollapsibleBox(content, cfg) {
+    // 跳过隐藏元素（如被折叠的较早回复），待其显示后再测量
+    if (content.offsetParent === null) {
+        return;
+    }
+
+    const fullHeight = content.scrollHeight;
+    const existingWrapper = content.closest('.collapsible-wrapper');
+    const existingControls = existingWrapper ? existingWrapper.querySelector(':scope > .collapsible-controls') : null;
+    const existingBtn = existingControls ? existingControls.querySelector('.collapsible-btn') : null;
+
+    // 高度未超出迟滞阈值时，确保完整显示且不显示折叠按钮
+    if (fullHeight <= cfg.threshold) {
+        content.dataset.originalHeight = String(fullHeight);
+        content.dataset.hiddenLines = '0';
+        content.style.maxHeight = '';
+        content.style.overflowY = '';
+        content.classList.remove('is-collapsed', 'is-expanded');
+        if (existingControls) {
+            existingControls.classList.add('hidden');
+        }
+        return;
+    }
+
+    content.dataset.collapsible = 'true';
+    content.dataset.collapseKind = cfg.isReply ? 'reply' : 'message';
+    content.dataset.originalHeight = String(fullHeight);
+    content.dataset.hiddenLines = String(getHiddenLineEstimate(content, cfg.collapsedHeight));
+    content.classList.add('relative', cfg.scrollClass);
+
+    let wrapper = existingWrapper;
+    let controls = existingControls;
+    let btn = existingBtn;
+
+    if (!wrapper) {
+        wrapper = document.createElement('div');
+        wrapper.className = 'collapsible-wrapper relative';
+
+        controls = document.createElement('div');
+        controls.className = 'collapsible-controls';
+        controls.dataset.copyIgnore = 'true';
+
+        btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = ('collapsible-btn ' + cfg.btnModifier).trim();
+        btn.innerHTML = '<span class="collapsible-label"></span>' + ICON_CHEVRON_SVG;
+
+        controls.appendChild(btn);
+        content.parentNode.insertBefore(wrapper, content);
+        wrapper.appendChild(content);
+        wrapper.appendChild(controls);
+
+        btn.addEventListener('click', () => {
+            content.dataset.userToggled = 'true';
+            const nextExpanded = content.dataset.expanded !== 'true';
+            applyCollapseState(content, btn, cfg, nextExpanded);
+        });
+    } else if (controls) {
+        controls.classList.remove('hidden');
+    }
+
+    // 异步图片加载完成后重新测量高度
+    content.querySelectorAll('img').forEach((img) => {
+        if (img.dataset.collapseLoadBound === 'true') return;
+        img.dataset.collapseLoadBound = 'true';
+        if (!img.complete) {
+            img.addEventListener('load', () => setupCollapsibleBox(content, cfg), { once: true });
+        }
+    });
+
+    if (content.dataset.userToggled === 'true') {
+        updateCollapseButtonLabel(content, btn, cfg);
+        return;
+    }
+
+    // 如果搜索高亮位于折叠线以下，自动展开并滚到首个匹配处
+    const matchInfo = findBelowFoldSearchMatch(content, cfg.collapsedHeight);
+    if (matchInfo) {
+        applyCollapseState(content, btn, cfg, true);
+        content.scrollTop = Math.max(0, matchInfo.offsetTop - 60);
+    } else {
+        applyCollapseState(content, btn, cfg, false);
+    }
+}
+
 /**
- * 初始化长内容折叠功能
+ * 初始化长留言自动折叠功能（带内部滚动）
  */
 function initializeCollapsibleContent(root = document) {
     const scope = root && typeof root.querySelectorAll === 'function' ? root : document;
-    const COLLAPSED_HEIGHT = 220;
-    const EXPANDED_HEIGHT = 420;
-
     scope.querySelectorAll('.message-content').forEach((content) => {
-        if (content.dataset.collapsible === 'true') return;
+        setupCollapsibleBox(content, MESSAGE_COLLAPSE_CONFIG);
+    });
+}
 
-        // Store original height before collapsing
-        const originalHeight = content.scrollHeight;
-        if (originalHeight <= COLLAPSED_HEIGHT) return;
+/**
+ * 初始化单条长回复折叠功能（带内部滚动）
+ */
+function initializeCollapsibleReplies(root = document) {
+    const scope = root && typeof root.querySelectorAll === 'function' ? root : document;
+    scope.querySelectorAll('.reply-content').forEach((content) => {
+        setupCollapsibleBox(content, REPLY_COLLAPSE_CONFIG);
+    });
+}
 
-        content.dataset.collapsible = 'true';
-        content.dataset.originalHeight = originalHeight;
-        content.style.maxHeight = COLLAPSED_HEIGHT + 'px';
-        content.style.overflow = 'hidden';
-        content.classList.add('relative', 'message-scrollable', 'is-collapsed');
+function updateRepliesHeaderButton(btn, expanded) {
+    if (!btn) return;
+    const labelEl = btn.querySelector('.replies-toggle-label');
+    const text = expanded ? t('collapseRepliesAll') : t('expandRepliesAll');
+    if (labelEl) {
+        labelEl.textContent = text;
+    } else {
+        btn.textContent = text;
+    }
+    btn.setAttribute('aria-expanded', expanded ? 'true' : 'false');
+}
 
-        const wrapper = document.createElement('div');
-        wrapper.className = 'collapsible-wrapper relative';
+function buildRepliesCollapsedPreview(items) {
+    const preview = document.createElement('div');
+    preview.className = 'replies-collapsed-preview';
 
-        const gradient = document.createElement('div');
-        gradient.className = 'collapsible-gradient absolute bottom-0 left-0 right-0 h-16 bg-gradient-to-t from-card to-transparent pointer-events-none';
+    const avatars = document.createElement('span');
+    avatars.className = 'replies-mini-avatars';
 
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = 'collapsible-btn mt-2 text-xs text-primary hover:underline';
-        btn.textContent = t('expandText');
+    const sampleItems = items.slice(-3);
+    sampleItems.forEach((item) => {
+        const idStr = String(item.dataset.replyId || '');
+        const label = idStr ? '#' + idStr.slice(-2) : '•';
+        const avatar = document.createElement('span');
+        avatar.className = 'replies-mini-avatar';
 
-        content.parentNode.insertBefore(wrapper, content);
-        wrapper.appendChild(content);
-        wrapper.appendChild(gradient);
-        wrapper.appendChild(btn);
+        const sourceAvatar = item.querySelector('[class*="bg-gradient-to-br"]');
+        if (sourceAvatar) {
+            avatar.classList.add('bg-gradient-to-br', 'text-white');
+            Array.from(sourceAvatar.classList).forEach((cls) => {
+                if (cls.startsWith('from-') || cls.startsWith('to-')) {
+                    avatar.classList.add(cls);
+                }
+            });
+        }
 
-        btn.addEventListener('click', () => {
-            const expanded = content.dataset.expanded === 'true';
-            if (expanded) {
-                content.style.maxHeight = COLLAPSED_HEIGHT + 'px';
-                content.style.overflow = 'hidden';
-                content.dataset.expanded = 'false';
-                content.classList.remove('is-expanded');
-                content.classList.add('is-collapsed');
-                gradient.style.display = '';
-                btn.textContent = t('expandText');
-            } else {
-                content.style.maxHeight = EXPANDED_HEIGHT + 'px';
-                content.style.overflow = 'auto';
-                content.dataset.expanded = 'true';
-                content.classList.remove('is-collapsed');
-                content.classList.add('is-expanded');
-                gradient.style.display = 'none';
-                btn.textContent = t('collapseText');
+        avatar.textContent = label;
+        avatars.appendChild(avatar);
+    });
+
+    if (items.length > 3) {
+        const more = document.createElement('span');
+        more.className = 'replies-mini-more';
+        more.textContent = '+' + (items.length - 3);
+        avatars.appendChild(more);
+    }
+
+    preview.appendChild(avatars);
+
+    const latestItem = items[items.length - 1];
+    const latestContent = latestItem?.querySelector('.reply-content');
+    const rawSnippet = latestContent
+        ? (extractCleanPlainText(latestContent) || latestContent.getAttribute('data-markdown') || '')
+        : '';
+    const snippetText = rawSnippet.replace(/\s+/g, ' ').trim();
+    if (snippetText) {
+        const snippet = document.createElement('span');
+        snippet.className = 'replies-latest-preview';
+        snippet.textContent = snippetText;
+        snippet.title = snippetText;
+        preview.appendChild(snippet);
+    }
+
+    return preview;
+}
+
+/**
+ * 初始化整个回复区的一键折叠头部与有界内部滚动（max-height: 360px）
+ * - 默认始终保持展开在 360px 有界滚动容器内（无论 1、4 还是 100 条回复，都不会突然消失或无限拉长页面）
+ * - 点击头部「收起回复」可一键折叠为紧凑单行（带迷你头像堆叠 + 最新回复 1 行预览）
+ * - 搜索命中回复时自动展开并滚到匹配位置
+ */
+function initializeRepliesContainer(root = document) {
+    const scope = root && typeof root.querySelectorAll === 'function' ? root : document;
+    scope.querySelectorAll('.replies-list').forEach((list) => {
+        if (list.dataset.repliesContainerReady === 'true') return;
+        const items = Array.from(list.children).filter((el) => el.classList.contains('reply-item'));
+        if (items.length === 0) return;
+
+        list.dataset.repliesContainerReady = 'true';
+        list.classList.add('replies-scrollable');
+
+        const replyCount = items.length;
+        const firstSearchMatch = list.querySelector('mark.search-highlight');
+
+        const headerBar = document.createElement('div');
+        headerBar.className = 'replies-header-bar';
+        headerBar.dataset.copyIgnore = 'true';
+
+        const headerMain = document.createElement('div');
+        headerMain.className = 'replies-header-main';
+
+        const info = document.createElement('span');
+        info.className = 'replies-header-info';
+        info.innerHTML = ICON_REPLIES_SVG + '<span class="replies-header-count" data-i18n="repliesHeaderCount" data-n="' + replyCount + '">' + escapeHtmlClient(t('repliesHeaderCount', { n: replyCount })) + '</span>';
+
+        const collapsedPreview = buildRepliesCollapsedPreview(items);
+        headerMain.appendChild(info);
+        headerMain.appendChild(collapsedPreview);
+
+        const toggleBtn = document.createElement('button');
+        toggleBtn.type = 'button';
+        toggleBtn.className = 'replies-toggle-btn';
+        toggleBtn.dataset.action = 'toggle-replies';
+        toggleBtn.innerHTML = '<span class="replies-toggle-label"></span><svg class="replies-toggle-chevron" xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
+
+        const setExpanded = (expanded, scrollMatchEl = null) => {
+            list.dataset.repliesExpanded = expanded ? 'true' : 'false';
+            list.hidden = !expanded;
+            list.classList.toggle('is-collapsed', !expanded);
+            headerBar.classList.toggle('is-collapsed', !expanded);
+            if (!expanded) {
+                list.scrollTop = 0;
             }
+            updateRepliesHeaderButton(toggleBtn, expanded);
+            if (expanded) {
+                initializeCollapsibleReplies(list);
+                if (scrollMatchEl) {
+                    const listRect = list.getBoundingClientRect();
+                    const matchRect = scrollMatchEl.getBoundingClientRect();
+                    const offsetTop = matchRect.top - listRect.top + list.scrollTop;
+                    list.scrollTop = Math.max(0, offsetTop - 48);
+                }
+            }
+        };
+
+        toggleBtn.addEventListener('click', () => {
+            const nextExpanded = list.dataset.repliesExpanded !== 'true';
+            setExpanded(nextExpanded);
         });
+
+        headerBar.appendChild(headerMain);
+        headerBar.appendChild(toggleBtn);
+        if (list.parentNode) {
+            list.parentNode.insertBefore(headerBar, list);
+        }
+
+        setExpanded(true, firstSearchMatch);
+    });
+}
+
+function initializeReplyCompression(root = document) {
+    initializeRepliesContainer(root);
+    initializeCollapsibleReplies(root);
+}
+
+function remeasureAllCollapsible() {
+    initializeCollapsibleContent(document);
+    initializeCollapsibleReplies(document);
+}
+
+function refreshDynamicLabels() {
+    document.querySelectorAll('.message-content[data-collapsible="true"]').forEach((content) => {
+        const wrapper = content.closest('.collapsible-wrapper');
+        const btn = wrapper?.querySelector(':scope > .collapsible-controls .collapsible-btn');
+        updateCollapseButtonLabel(content, btn, MESSAGE_COLLAPSE_CONFIG);
+    });
+    document.querySelectorAll('.reply-content[data-collapsible="true"]').forEach((content) => {
+        const wrapper = content.closest('.collapsible-wrapper');
+        const btn = wrapper?.querySelector(':scope > .collapsible-controls .collapsible-btn');
+        updateCollapseButtonLabel(content, btn, REPLY_COLLAPSE_CONFIG);
+    });
+    document.querySelectorAll('.replies-list[data-replies-container-ready="true"]').forEach((list) => {
+        const container = list.parentElement || list;
+        const btn = container.querySelector(':scope > .replies-header-bar .replies-toggle-btn');
+        const expanded = list.dataset.repliesExpanded === 'true';
+        updateRepliesHeaderButton(btn, expanded);
     });
 }
 
@@ -1611,25 +2334,26 @@ function scrollToTargetMessage() {
     }
 }
 
-function addShareButtons() {
-    document.querySelectorAll('li[data-message-id]').forEach(li => {
+function addShareButtons(root = document) {
+    const scope = root && typeof root.querySelectorAll === 'function' ? root : document;
+    scope.querySelectorAll('li[data-message-id]').forEach(li => {
         const timeEl = li.querySelector('[data-timestamp]');
         if (!timeEl || timeEl.dataset.shareAdded) return;
         timeEl.dataset.shareAdded = 'true';
 
         const btn = document.createElement('button');
         btn.type = 'button';
-        btn.className = 'ml-2 text-muted-foreground hover:text-primary transition opacity-0 group-hover/reply:opacity-100';
-        btn.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>';
+        btn.className = 'msg-action-btn ml-2';
+        btn.dataset.copyIgnore = 'true';
+        btn.innerHTML = ICON_LINK_SVG;
         btn.title = t('shareLink');
+        btn.setAttribute('aria-label', t('shareLink'));
 
-        btn.addEventListener('click', () => {
+        btn.addEventListener('click', async () => {
             const url = window.location.origin + window.location.pathname + '#msg-' + li.dataset.messageId;
-            navigator.clipboard.writeText(url).then(() => {
-                showToast(t('shareCopied'), 'success');
-            }).catch(() => {
-                showToast(t('copyFailure'), 'error');
-            });
+            const ok = await copyTextToClipboard(url);
+            flashCopyButton(btn, ok, null);
+            showToast(t(ok ? 'shareCopied' : 'copyFailure'), ok ? 'success' : 'error');
         });
 
         timeEl.parentNode.insertBefore(btn, timeEl.nextSibling);
@@ -1663,13 +2387,22 @@ document.addEventListener('DOMContentLoaded', () => {
     initializeAutoRefresh();
     initializeResponsiveTags();
     initializeReplyForms();
+    enhanceMessageActions(document);
+    enhanceReplyActions(document);
     initializeDeleteConfirm();
     checkSubmitSuccess();
     initializeRelativeTime();
     initializeCollapsibleContent();
+    initializeReplyCompression();
     initializeMarkdownPreview();
     initializeMessageAnchors();
     initializeMobileTagFilter();
+
+    if (document.fonts && document.fonts.ready) {
+        document.fonts.ready.then(() => {
+            remeasureAllCollapsible();
+        }).catch(() => {});
+    }
 
     const textarea = document.getElementById('message');
     if (textarea) {
