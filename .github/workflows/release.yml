@@ -43,7 +43,7 @@ jobs:
         include:
           # macOS ARM64
           - target: aarch64-apple-darwin
-            os: macos-14
+            os: macos-15
             artifact_name: message_board
             asset_name: message_board-darwin-arm64
             use_cross: false
@@ -343,7 +343,7 @@ jobs:
   create-release:
     name: Create GitHub Release
     needs: [check-ci, build]
-    if: ${{ always() && needs.check-ci.result == 'success' && (needs.build.result == 'success' || needs.build.result == 'failure') }}
+    if: ${{ always() && needs.check-ci.result == 'success' && needs.build.result != 'skipped' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
