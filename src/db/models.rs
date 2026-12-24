@@ -6,14 +6,22 @@ pub struct Message {
     pub id: i64,
     pub content: String,
     pub created_at: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub updated_at: Option<String>,
+    #[serde(default)]
+    pub is_pinned: bool,
 }
 
 impl sqlx::FromRow<'_, sqlx::sqlite::SqliteRow> for Message {
     fn from_row(row: &sqlx::sqlite::SqliteRow) -> Result<Self, sqlx::Error> {
+        let updated_at: Option<String> = row.try_get("updated_at").ok().flatten();
+        let is_pinned: bool = row.try_get::<i64, _>("is_pinned").unwrap_or(0) != 0;
         Ok(Message {
             id: row.try_get("id")?,
             content: row.try_get("content")?,
             created_at: row.try_get("created_at")?,
+            updated_at,
+            is_pinned,
         })
     }
 }
@@ -105,6 +113,10 @@ pub struct MessageWithTags {
     pub id: i64,
     pub content: String,
     pub created_at: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub updated_at: Option<String>,
+    #[serde(default)]
+    pub is_pinned: bool,
     pub tags: Vec<Tag>,
 }
 
@@ -113,6 +125,10 @@ pub struct MessageWithDetails {
     pub id: i64,
     pub content: String,
     pub created_at: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub updated_at: Option<String>,
+    #[serde(default)]
+    pub is_pinned: bool,
     pub tags: Vec<Tag>,
     pub replies: Vec<Reply>,
 }
@@ -134,4 +150,32 @@ impl sqlx::FromRow<'_, sqlx::sqlite::SqliteRow> for TagWithCount {
             count: row.try_get("count")?,
         })
     }
+}
+
+/// 导出/导入数据结构
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ExportPayload {
+    pub version: String,
+    pub exported_at: String,
+    pub messages: Vec<ExportMessage>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ExportMessage {
+    pub content: String,
+    pub created_at: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub updated_at: Option<String>,
+    #[serde(default)]
+    pub is_pinned: bool,
+    #[serde(default)]
+    pub tags: Vec<String>,
+    #[serde(default)]
+    pub replies: Vec<ExportReply>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ExportReply {
+    pub content: String,
+    pub created_at: String,
 }

@@ -6,156 +6,229 @@
     <title>简易留言板</title>
     <script>
         (function() {
+            var mode = 'light';
             try {
-                const storedTheme = localStorage.getItem('theme');
-                if (storedTheme === 'dark') {
-                    document.documentElement.classList.add('dark');
-                } else if (storedTheme === 'light') {
-                } else {
-                    document.documentElement.classList.add('dark', 'cyberpunk');
+                var storedTheme = localStorage.getItem('theme');
+                if (storedTheme === 'light' || storedTheme === 'dark' || storedTheme === 'cyberpunk') {
+                    mode = storedTheme;
+                } else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+                    mode = 'dark';
                 }
-            } catch (error) {
+            } catch (error) {}
+            if (mode === 'cyberpunk') {
                 document.documentElement.classList.add('dark', 'cyberpunk');
+            } else if (mode === 'dark') {
+                document.documentElement.classList.add('dark');
+            }
+            document.documentElement.dataset.theme = mode;
+        })();
+    </script>
+    <link rel="stylesheet" href="/static/vendor/tailwind.css">
+    <link rel="stylesheet" href="/static/vendor/hljs-github.min.css" id="hljs-stylesheet">
+    <link rel="stylesheet" href="/static/app.css">
+    <link rel="stylesheet" href="/static/themes/theme-light.css" id="theme-stylesheet">
+    <script>
+        (function() {
+            var mode = document.documentElement.dataset.theme;
+            var link = document.getElementById('theme-stylesheet');
+            if (link && (mode === 'dark' || mode === 'cyberpunk')) {
+                link.href = '/static/themes/theme-' + mode + '.css';
+            }
+            var hljsLink = document.getElementById('hljs-stylesheet');
+            if (hljsLink && (mode === 'dark' || mode === 'cyberpunk')) {
+                hljsLink.href = '/static/vendor/hljs-github-dark.min.css';
             }
         })();
     </script>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script>
-        tailwind.config = {
-            darkMode: 'class',
-            theme: {
-                extend: {
-                    colors: {
-                        border: 'hsl(var(--border))',
-                        input: 'hsl(var(--input))',
-                        ring: 'hsl(var(--ring))',
-                        background: 'hsl(var(--background))',
-                        foreground: 'hsl(var(--foreground))',
-                        primary: { DEFAULT: 'hsl(var(--primary))', foreground: 'hsl(var(--primary-foreground))' },
-                        secondary: { DEFAULT: 'hsl(var(--secondary))', foreground: 'hsl(var(--secondary-foreground))' },
-                        destructive: { DEFAULT: 'hsl(var(--destructive))', foreground: 'hsl(var(--destructive-foreground))' },
-                        muted: { DEFAULT: 'hsl(var(--muted))', foreground: 'hsl(var(--muted-foreground))' },
-                        accent: { DEFAULT: 'hsl(var(--accent))', foreground: 'hsl(var(--accent-foreground))' },
-                        card: { DEFAULT: 'hsl(var(--card))', foreground: 'hsl(var(--card-foreground))' }
-                    },
-                    borderRadius: { lg: 'var(--radius)', md: 'calc(var(--radius) - 2px)', sm: 'calc(var(--radius) - 4px)' },
-                    fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'], mono: ['JetBrains Mono', 'monospace'] }
-                }
-            }
-        };
-    </script>
-    <link rel="preconnect" href="https://fonts.bunny.net">
-    <link href="https://fonts.bunny.net/css?family=inter:400,500,600|jetbrains-mono:400,500" rel="stylesheet" />
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github.min.css" referrerpolicy="no-referrer" />
-    <link rel="stylesheet" href="/static/themes/theme-cyberpunk.css" id="theme-stylesheet">
-    <link rel="stylesheet" href="/static/app.css">
 </head>
-<body class="min-h-screen bg-background text-foreground" data-search-term="{{ search_term }}" data-page-size="{{ page_size }}" data-tag-filter="{{ tag_filter }}">
-    {% if !all_tags.is_empty() %}
-    <aside class="fixed left-0 top-24 z-10 w-40 hidden xl:block pl-6">
-        <div class="rounded-xl border border-border bg-card/50 shadow-sm backdrop-blur-sm">
+<body class="min-h-screen bg-background text-foreground antialiased"
+      data-search-term="{{ search_term }}"
+      data-page-size="{{ page_size }}"
+      data-tag-filter="{{ tag_filter }}"
+      data-current-page="{{ current_page }}"
+      data-max-message-length="{{ max_message_length }}"
+      data-admin-protected="{% if admin_protected %}true{% else %}false{% endif %}"
+      data-admin-authorized="{% if admin_authorized %}true{% else %}false{% endif %}">
+
+    <!-- 桌面端左侧标签栏 -->
+    <aside id="desktop-tag-sidebar" class="fixed left-0 top-24 z-10 w-44 hidden {% if !all_tags.is_empty() %}2xl:block{% endif %} pl-5">
+        <div class="rounded-xl border border-border bg-card/70 shadow-sm backdrop-blur-sm">
             <div class="border-b border-border/50 px-3 py-2.5">
                 <div class="flex items-center justify-between">
                     <h2 class="flex items-center gap-1.5 text-[11px] font-bold text-muted-foreground uppercase tracking-wider">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2H2v10l9.29 9.29c.94.94 2.48.94 3.42 0l6.58-6.58c.94-.94.94-2.48 0-3.42L12 2Z"/><path d="M7 7h.01"/></svg>
-                        标签
+                        <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2H2v10l9.29 9.29c.94.94 2.48.94 3.42 0l6.58-6.58c.94-.94.94-2.48 0-3.42L12 2Z"/><path d="M7 7h.01"/></svg>
+                        <span data-i18n="tagsHeading">标签</span>
                     </h2>
-                    {% if !tag_filter.is_empty() %}<a href="/" class="text-[10px] text-muted-foreground hover:text-primary transition-colors">清除</a>{% endif %}
+                    {% if !tag_filter.is_empty() %}
+                    <a href="/?page_size={{ page_size }}{% if !search_encoded.is_empty() %}&q={{ search_encoded }}{% endif %}" class="text-[10px] text-muted-foreground hover:text-primary transition-colors" data-i18n="clearFilter">清除</a>
+                    {% endif %}
                 </div>
             </div>
-            <div class="max-h-[calc(100vh-10rem)] overflow-y-auto p-2 scrollbar-thin scrollbar-thumb-muted scrollbar-track-transparent">
+            <div id="desktop-tag-list" class="max-h-[calc(100vh-10rem)] overflow-y-auto p-2 space-y-1">
                 {% for tag in all_tags %}
-                <a href="/?tag={{ tag.id }}" class="group flex items-center justify-between gap-2 py-2 px-2.5 text-xs transition-all rounded-md mb-1 {% if tag.id|fmt == tag_filter %}font-medium shadow-sm ring-1 ring-inset{% else %}text-muted-foreground hover:bg-muted/60 hover:text-foreground{% endif %}" style="{% if tag.id|fmt == tag_filter %}background-color: {{ tag.color }}15; color: {{ tag.color }}; --tw-ring-color: {{ tag.color }}40;{% endif %}" title="{{ tag.name }}">
+                <a href="/?tag={{ tag.id }}&page_size={{ page_size }}{% if !search_encoded.is_empty() %}&q={{ search_encoded }}{% endif %}"
+                   class="group flex items-center justify-between gap-2 py-2 px-2.5 text-xs transition-all rounded-md {% if tag.is_active %}font-medium shadow-sm ring-1 ring-inset{% else %}text-muted-foreground hover:bg-muted/60 hover:text-foreground{% endif %}"
+                   {% if tag.is_active %}style="background-color: {{ tag.color }}15; color: {{ tag.color }}; --tw-ring-color: {{ tag.color }}40;"{% endif %}
+                   title="{{ tag.name }}">
                     <span class="flex items-center gap-2 min-w-0 flex-1">
                         <span class="inline-block h-1.5 w-1.5 rounded-full flex-shrink-0 shadow-sm" style="background-color: {{ tag.color }};"></span>
-                        <span class="truncate relative top-[0.5px]">{{ tag.name }}</span>
+                        <span class="truncate">{{ tag.name }}</span>
                     </span>
-                    <span class="flex-shrink-0 rounded-md px-1.5 py-0.5 text-[10px] font-bold transition-colors group-hover:bg-background/80" style="background-color: {% if tag.id|fmt == tag_filter %}{{ tag.color }}{% else %}var(--muted){% endif %}; color: {% if tag.id|fmt == tag_filter %}white{% else %}var(--muted-foreground){% endif %};">{{ tag.message_count }}</span>
+                    <span class="flex-shrink-0 rounded-md px-1.5 py-0.5 text-[10px] font-bold transition-colors"
+                          style="{% if tag.is_active %}background-color: {{ tag.color }}; color: white;{% else %}background-color: hsl(var(--muted)); color: hsl(var(--muted-foreground));{% endif %}">{{ tag.message_count }}</span>
                 </a>
                 {% endfor %}
             </div>
         </div>
     </aside>
-    {% endif %}
+
+    <!-- 移动端/中屏标签筛选抽屉 -->
+    <div id="mobile-tag-drawer" class="fixed inset-0 z-50 hidden 2xl:hidden" role="dialog" aria-modal="true">
+        <div class="fixed inset-0 bg-black/50 backdrop-blur-sm" data-close-drawer></div>
+        <div class="fixed inset-y-0 left-0 w-72 max-w-[85vw] bg-card border-r border-border shadow-2xl flex flex-col">
+            <div class="flex items-center justify-between px-4 py-3.5 border-b border-border">
+                <h2 class="flex items-center gap-2 text-sm font-semibold">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="text-primary"><path d="M12 2H2v10l9.29 9.29c.94.94 2.48.94 3.42 0l6.58-6.58c.94-.94.94-2.48 0-3.42L12 2Z"/><path d="M7 7h.01"/></svg>
+                    <span data-i18n="tagsHeading">标签筛选</span>
+                </h2>
+                <button type="button" data-close-drawer class="inline-flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-accent-foreground">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+                </button>
+            </div>
+            <div id="mobile-tag-list" class="flex-1 overflow-y-auto p-3 space-y-1">
+                {% if !tag_filter.is_empty() %}
+                <a href="/?page_size={{ page_size }}{% if !search_encoded.is_empty() %}&q={{ search_encoded }}{% endif %}" class="flex items-center justify-between px-3 py-2 rounded-md text-xs font-medium text-primary bg-primary/10 mb-2" data-i18n="clearTagFilter">查看全部标签</a>
+                {% endif %}
+                {% for tag in all_tags %}
+                <a href="/?tag={{ tag.id }}&page_size={{ page_size }}{% if !search_encoded.is_empty() %}&q={{ search_encoded }}{% endif %}"
+                   class="flex items-center justify-between gap-2 py-2.5 px-3 text-xs rounded-md transition {% if tag.is_active %}font-semibold ring-1 ring-inset{% else %}text-muted-foreground hover:bg-muted/60 hover:text-foreground{% endif %}"
+                   {% if tag.is_active %}style="background-color: {{ tag.color }}18; color: {{ tag.color }}; --tw-ring-color: {{ tag.color }}45;"{% endif %}>
+                    <span class="flex items-center gap-2 min-w-0 flex-1">
+                        <span class="inline-block h-2 w-2 rounded-full flex-shrink-0" style="background-color: {{ tag.color }};"></span>
+                        <span class="truncate">{{ tag.name }}</span>
+                    </span>
+                    <span class="rounded-md px-1.5 py-0.5 text-[10px] font-bold" style="background-color: hsl(var(--muted)); color: hsl(var(--muted-foreground));">{{ tag.message_count }}</span>
+                </a>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
 
     <div class="relative isolate">
         <div class="pointer-events-none absolute inset-x-0 top-[-14rem] -z-10 transform-gpu overflow-hidden blur-3xl" aria-hidden="true">
-            <div class="relative left-1/2 aspect-[1108/632] w-[72rem] -translate-x-1/2 bg-gradient-to-tr from-indigo-300 via-sky-200 to-purple-200 opacity-60 dark:from-indigo-950 dark:via-slate-800 dark:to-purple-900"></div>
+            <div class="relative left-1/2 aspect-[1108/632] w-[72rem] -translate-x-1/2 bg-gradient-to-tr from-indigo-300 via-sky-200 to-purple-200 opacity-50 dark:from-indigo-950 dark:via-slate-800 dark:to-purple-900"></div>
         </div>
-        <main class="mx-auto w-full max-w-5xl px-4 py-10 sm:px-6 lg:px-8">
-            <div class="flex flex-col gap-6">
-                <section class="flex flex-col gap-4 rounded-2xl border border-border bg-card/90 p-6 shadow-lg shadow-black/5 backdrop-blur">
-                    <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                        <div class="space-y-2">
-                            <p class="text-xs uppercase tracking-[0.2em] text-muted-foreground">shadcn-style</p>
-                            <h1 class="text-3xl font-bold tracking-tight"><span class="bg-gradient-to-r from-primary to-violet-600 bg-clip-text text-transparent">简易留言板</span><span class="ml-2 text-base font-normal text-muted-foreground/60">v{{ version }} ({{ version_date }})</span></h1>
-                            <p class="text-sm text-muted-foreground">支持 Markdown 留言，按 Ctrl + Enter 快速提交。最多保留 {{ max_messages }} 条。</p>
+
+        <main class="mx-auto w-full max-w-5xl px-4 py-6 sm:px-6 lg:px-8">
+            <div class="flex flex-col gap-5">
+                <!-- 顶部紧凑头部 + 写留言卡片 -->
+                <section class="relative z-20 flex flex-col gap-4 rounded-2xl border border-border bg-card/90 p-5 shadow-lg shadow-black/5 backdrop-blur">
+                    <div class="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+                        <div class="space-y-1">
+                            <div class="flex items-center gap-2.5 flex-wrap">
+                                <h1 class="text-2xl sm:text-3xl font-bold tracking-tight">
+                                    <a href="/" class="bg-gradient-to-r from-primary to-violet-600 bg-clip-text text-transparent" data-i18n="headerTitle">简易留言板</a>
+                                </h1>
+                                <span class="text-xs font-mono text-muted-foreground/70 bg-muted/70 px-2 py-0.5 rounded-full">v{{ version }} · {{ version_date }}</span>
+                            </div>
+                            <p class="text-xs sm:text-sm text-muted-foreground" data-i18n="headerSubtitle" data-max="{{ max_messages }}">支持 Markdown 与代码高亮，按 Ctrl / ⌘ + Enter 快速提交，最多保留 {{ max_messages }} 条。</p>
                         </div>
-                        <div class="flex items-center gap-3 self-end sm:self-auto">
-                            <span class="inline-flex items-center whitespace-nowrap rounded-full {% if !search_term.is_empty() %}bg-secondary{% else %}bg-secondary{% endif %} px-3 py-1 text-xs font-medium text-secondary-foreground">{% if !search_term.is_empty() %}共 {{ total_messages }} 条匹配{% else %}共 {{ total_messages }} 条留言{% endif %}</span>
-                            <span class="inline-flex items-center whitespace-nowrap rounded-full bg-primary/10 px-3 py-1 text-xs font-medium text-primary">历史 {{ total_messages_ever }} 条</span>
-                            <a href="/dashboard" class="inline-flex h-9 items-center gap-2 whitespace-nowrap rounded-md border border-input bg-background px-3 text-xs font-medium shadow-sm transition hover:bg-accent hover:text-accent-foreground">
-                                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" x2="12" y1="20" y2="10"/><line x1="18" x2="18" y1="20" y2="4"/><line x1="6" x2="6" y1="20" y2="16"/></svg>
-                                <span>数据看板</span>
+
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <span class="inline-flex items-center whitespace-nowrap rounded-full bg-secondary px-2.5 py-1 text-xs font-medium text-secondary-foreground" data-i18n="statsTotal" data-count="{{ total_messages }}">共 {{ total_messages }} 条留言</span>
+                            <span class="inline-flex items-center whitespace-nowrap rounded-full bg-primary/10 px-2.5 py-1 text-xs font-medium text-primary" data-i18n="statsEver" data-count="{{ total_messages_ever }}">历史 {{ total_messages_ever }} 条</span>
+
+                            <button type="button" id="mobile-tag-btn" class="{% if all_tags.is_empty() %}hidden{% else %}inline-flex{% endif %} 2xl:hidden h-8 items-center gap-1.5 whitespace-nowrap rounded-md border border-input bg-background px-2.5 text-xs font-medium shadow-sm transition hover:bg-accent hover:text-accent-foreground">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2H2v10l9.29 9.29c.94.94 2.48.94 3.42 0l6.58-6.58c.94-.94.94-2.48 0-3.42L12 2Z"/><path d="M7 7h.01"/></svg>
+                                <span data-i18n="tagsHeading">标签</span>
+                            </button>
+
+                            <div class="relative" id="data-menu-container">
+                                <button type="button" id="data-menu-btn" class="inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-md border border-input bg-background px-2.5 text-xs font-medium shadow-sm transition hover:bg-accent hover:text-accent-foreground" aria-expanded="false">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
+                                    <span data-i18n="dataMenu">数据</span>
+                                </button>
+                                <div id="data-menu-dropdown" class="hidden absolute right-0 mt-1.5 w-44 rounded-lg border border-border bg-card shadow-lg z-30 py-1 text-xs">
+                                    <a href="/api/export?format=markdown" class="flex items-center gap-2 px-3 py-2 text-foreground hover:bg-accent hover:text-accent-foreground transition" data-i18n="exportMarkdown">导出 Markdown</a>
+                                    <a href="/api/export?format=json" class="flex items-center gap-2 px-3 py-2 text-foreground hover:bg-accent hover:text-accent-foreground transition" data-i18n="exportJson">导出 JSON 备份</a>
+                                    <button type="button" id="import-json-btn" class="w-full text-left flex items-center gap-2 px-3 py-2 text-foreground hover:bg-accent hover:text-accent-foreground transition border-t border-border/60" data-i18n="importJson">导入 JSON 备份</button>
+                                </div>
+                                <input type="file" id="import-file-input" accept=".json,application/json" class="hidden">
+                            </div>
+
+                            <a href="/dashboard" class="inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-md border border-input bg-background px-2.5 text-xs font-medium shadow-sm transition hover:bg-accent hover:text-accent-foreground">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" x2="12" y1="20" y2="10"/><line x1="18" x2="18" y1="20" y2="4"/><line x1="6" x2="6" y1="20" y2="16"/></svg>
+                                <span data-i18n="dashboardLink">数据看板</span>
                             </a>
-                            <button type="button" id="language-toggle" class="inline-flex h-9 items-center gap-2 whitespace-nowrap rounded-md border border-input bg-background px-3 text-xs font-medium shadow-sm transition hover:bg-accent hover:text-accent-foreground">
-                                <span aria-hidden="true">🌐</span>
+
+                            {% if admin_protected %}
+                            <button type="button" id="admin-auth-btn" class="inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-md border border-input bg-background px-2.5 text-xs font-medium shadow-sm transition hover:bg-accent hover:text-accent-foreground">
+                                <span class="admin-status-icon" aria-hidden="true">{% if admin_authorized %}🔓{% else %}🔒{% endif %}</span>
+                                <span class="admin-status-label" data-i18n="{% if admin_authorized %}adminUnlocked{% else %}adminLocked{% endif %}">{% if admin_authorized %}管理已解锁{% else %}管理锁定{% endif %}</span>
+                            </button>
+                            {% endif %}
+
+                            <button type="button" id="language-toggle" class="inline-flex h-8 items-center gap-1 whitespace-nowrap rounded-md border border-input bg-background px-2.5 text-xs font-medium shadow-sm transition hover:bg-accent hover:text-accent-foreground" title="Switch language">
                                 <span class="language-toggle-label">中文</span>
                             </button>
-                            <button type="button" id="theme-toggle" class="inline-flex h-9 items-center gap-2 whitespace-nowrap rounded-md border border-input bg-background px-3 text-xs font-medium shadow-sm transition hover:bg-accent hover:text-accent-foreground">
+
+                            <button type="button" id="theme-toggle" class="inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-md border border-input bg-background px-2.5 text-xs font-medium shadow-sm transition hover:bg-accent hover:text-accent-foreground">
                                 <span aria-hidden="true">☀️</span>
                                 <span class="theme-toggle-label">亮色</span>
                             </button>
                         </div>
                     </div>
-                    <form action="/submit" method="post" class="space-y-3">
-                        <div id="markdown-toolbar" class="flex flex-wrap items-center gap-1 rounded-t-lg border border-b-0 border-border bg-muted/40 px-2 py-2">
-                            <button type="button" class="toolbar-btn inline-flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground transition hover:bg-accent hover:text-foreground" data-action="heading-1" title="H1">
-                                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h8"/><path d="M4 18V6"/><path d="M12 18V6"/><path d="m17 12 3-2v8"/></svg>
+
+                    <form id="message-form" action="/submit" method="post" class="space-y-2.5">
+                        <div id="markdown-toolbar" class="flex flex-wrap items-center gap-1 rounded-t-lg border border-b-0 border-border bg-muted/40 px-2 py-1.5">
+                            <button type="button" class="toolbar-btn inline-flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground transition hover:bg-accent hover:text-accent-foreground" data-action="heading-1" title="H1">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 12h8"/><path d="M4 18V6"/><path d="M12 18V6"/><path d="m17 12 3-2v8"/></svg>
                             </button>
-                            <button type="button" class="toolbar-btn inline-flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground transition hover:bg-accent hover:text-foreground" data-action="heading-2" title="H2">
-                                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h8"/><path d="M4 18V6"/><path d="M12 18V6"/><path d="M21 18h-4c0-4 4-3 4-6 0-1.5-2-2.5-4-1"/></svg>
+                            <button type="button" class="toolbar-btn inline-flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground transition hover:bg-accent hover:text-accent-foreground" data-action="heading-2" title="H2">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 12h8"/><path d="M4 18V6"/><path d="M12 18V6"/><path d="M21 18h-4c0-4 4-3 4-6 0-1.5-2-2.5-4-1"/></svg>
                             </button>
-                            <div class="mx-1 h-4 w-[1px] bg-border"></div>
-                            <button type="button" class="toolbar-btn inline-flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground transition hover:bg-accent hover:text-foreground" data-action="bold" title="Bold">
-                                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 12a4 4 0 0 0 0-8H6v8"/><path d="M15 20a4 4 0 0 0 0-8H6v8Z"/></svg>
+                            <div class="mx-0.5 h-4 w-[1px] bg-border"></div>
+                            <button type="button" class="toolbar-btn inline-flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground transition hover:bg-accent hover:text-accent-foreground" data-action="bold" title="Bold">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 12a4 4 0 0 0 0-8H6v8"/><path d="M15 20a4 4 0 0 0 0-8H6v8Z"/></svg>
                             </button>
-                            <button type="button" class="toolbar-btn inline-flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground transition hover:bg-accent hover:text-foreground" data-action="italic" title="Italic">
-                                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" x2="10" y1="4" y2="4"/><line x1="14" x2="5" y1="20" y2="20"/><line x1="15" x2="9" y1="4" y2="20"/></svg>
+                            <button type="button" class="toolbar-btn inline-flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground transition hover:bg-accent hover:text-accent-foreground" data-action="italic" title="Italic">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="19" x2="10" y1="4" y2="4"/><line x1="14" x2="5" y1="20" y2="20"/><line x1="15" x2="9" y1="4" y2="20"/></svg>
                             </button>
-                            <button type="button" class="toolbar-btn inline-flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground transition hover:bg-accent hover:text-foreground" data-action="quote" title="Quote">
-                                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21c3 0 7-1 7-8V5c0-1.25-.756-2.017-2-2H4c-1.25 0-2 .75-2 1.972V11c0 1.25.75 2 2 2 1 0 1 0 1 1v1c0 1-1 2-2 2s-1 .008-1 1.031V20c0 1 0 1 1 1z"/><path d="M15 21c3 0 7-1 7-8V5c0-1.25-.757-2.017-2-2h-4c-1.25 0-2 .75-2 1.972V11c0 1.25.75 2 2 2 1 0 1 0 1 1v1c0 1-1 2-2 2s-1 .008-1 1.031V20c0 1 0 1 1 1z"/></svg>
+                            <button type="button" class="toolbar-btn inline-flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground transition hover:bg-accent hover:text-accent-foreground" data-action="quote" title="Quote">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21c3 0 7-1 7-8V5c0-1.25-.756-2.017-2-2H4c-1.25 0-2 .75-2 1.972V11c0 1.25.75 2 2 2 1 0 1 0 1 1v1c0 1-1 2-2 2s-1 .008-1 1.031V20c0 1 0 1 1 1z"/><path d="M15 21c3 0 7-1 7-8V5c0-1.25-.757-2.017-2-2h-4c-1.25 0-2 .75-2 1.972V11c0 1.25.75 2 2 2 1 0 1 0 1 1v1c0 1-1 2-2 2s-1 .008-1 1.031V20c0 1 0 1 1 1z"/></svg>
                             </button>
-                            <div class="mx-1 h-4 w-[1px] bg-border"></div>
-                            <button type="button" class="toolbar-btn inline-flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground transition hover:bg-accent hover:text-foreground" data-action="list-ul" title="List">
-                                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" x2="21" y1="6" y2="6"/><line x1="8" x2="21" y1="12" y2="12"/><line x1="8" x2="21" y1="18" y2="18"/><line x1="3" x2="3.01" y1="6" y2="6"/><line x1="3" x2="3.01" y1="12" y2="12"/><line x1="3" x2="3.01" y1="18" y2="18"/></svg>
+                            <div class="mx-0.5 h-4 w-[1px] bg-border"></div>
+                            <button type="button" class="toolbar-btn inline-flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground transition hover:bg-accent hover:text-accent-foreground" data-action="list-ul" title="List">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" x2="21" y1="6" y2="6"/><line x1="8" x2="21" y1="12" y2="12"/><line x1="8" x2="21" y1="18" y2="18"/><line x1="3" x2="3.01" y1="6" y2="6"/><line x1="3" x2="3.01" y1="12" y2="12"/><line x1="3" x2="3.01" y1="18" y2="18"/></svg>
                             </button>
-                            <button type="button" class="toolbar-btn inline-flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground transition hover:bg-accent hover:text-foreground" data-action="list-ol" title="Ordered List">
-                                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="10" x2="21" y1="6" y2="6"/><line x1="10" x2="21" y1="12" y2="12"/><line x1="10" x2="21" y1="18" y2="18"/><path d="M4 6h1v4"/><path d="M4 10h2"/><path d="M6 18H4c0-1 2-2 2-3s-1-1.5-2-1"/></svg>
+                            <button type="button" class="toolbar-btn inline-flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground transition hover:bg-accent hover:text-accent-foreground" data-action="list-ol" title="Ordered list">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="10" x2="21" y1="6" y2="6"/><line x1="10" x2="21" y1="12" y2="12"/><line x1="10" x2="21" y1="18" y2="18"/><path d="M4 6h1v4"/><path d="M4 10h2"/><path d="M6 18H4c0-1 2-2 2-3s-1-1.5-2-1"/></svg>
                             </button>
-                            <div class="mx-1 h-4 w-[1px] bg-border"></div>
-                            <button type="button" class="toolbar-btn inline-flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground transition hover:bg-accent hover:text-foreground" data-action="code" title="Inline Code">
-                                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+                            <div class="mx-0.5 h-4 w-[1px] bg-border"></div>
+                            <button type="button" class="toolbar-btn inline-flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground transition hover:bg-accent hover:text-accent-foreground" data-action="code" title="Inline code">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
                             </button>
-                            <button type="button" class="toolbar-btn inline-flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground transition hover:bg-accent hover:text-foreground" data-action="code-block" title="Code Block">
-                                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="m9 10 2 2-2 2"/><path d="m15 14-2-2 2-2"/></svg>
+                            <button type="button" class="toolbar-btn inline-flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground transition hover:bg-accent hover:text-accent-foreground" data-action="code-block" title="Code block">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 18H3"/><path d="M10 6H3"/><path d="M21 12H3"/><path d="m18 6 3 6-3 6"/></svg>
                             </button>
-                            <button type="button" class="toolbar-btn inline-flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground transition hover:bg-accent hover:text-foreground" data-action="link" title="Link">
-                                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
-                            </button>
+                            <span id="draft-indicator" class="hidden ml-2 text-[11px] text-muted-foreground/80"></span>
+                            <span id="char-counter" class="ml-auto text-[11px] font-mono text-muted-foreground/75">0 / {{ max_message_length }}</span>
                         </div>
-                        <textarea id="message" name="message" rows="5" required placeholder="试试使用 **Markdown** 语法，支持代码块、列表等格式。" class="textarea-glow block w-full rounded-b-lg border border-t-0 border-input bg-background px-4 py-3 text-sm leading-6 text-foreground shadow-sm"></textarea>
-                        <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-3">
-                            <div class="flex flex-1 items-center gap-2 rounded-md border border-input bg-background px-3 py-2.5 text-sm text-foreground shadow-sm focus-within:border-ring focus-within:ring-2 focus-within:ring-ring/40 transition-all hover:border-ring/50">
-                                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="opacity-50"><path d="M12 2H2v10l9.29 9.29c.94.94 2.48.94 3.42 0l6.58-6.58c.94-.94.94-2.48 0-3.42L12 2Z"/><path d="M7 7h.01"/></svg>
-                                <input type="text" name="tags" placeholder="添加标签（用逗号或空格分隔）" class="flex-1 bg-transparent text-sm placeholder:text-muted-foreground/80 focus:outline-none">
+                        <textarea id="message" name="message" rows="3" required maxlength="{{ max_message_length }}" placeholder="试试使用 **Markdown** 语法，支持代码块、表格、列表等格式（自动保存草稿）..." data-i18n-placeholder="messagePlaceholder" class="textarea-glow block w-full rounded-b-lg border border-t-0 border-input bg-background px-4 py-2.5 text-sm leading-6 text-foreground shadow-sm"></textarea>
+                        <div class="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:gap-3">
+                            <div class="relative flex-1">
+                                <div class="flex items-center gap-2 rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground shadow-sm focus-within:border-ring focus-within:ring-2 focus-within:ring-ring/40 transition-all hover:border-ring/50">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="opacity-50 flex-shrink-0"><path d="M12 2H2v10l9.29 9.29c.94.94 2.48.94 3.42 0l6.58-6.58c.94-.94.94-2.48 0-3.42L12 2Z"/><path d="M7 7h.01"/></svg>
+                                    <input type="text" id="tags-input" name="tags" autocomplete="off" placeholder="添加标签（逗号或空格分隔）" data-i18n-placeholder="tagsPlaceholder" class="flex-1 bg-transparent text-sm placeholder:text-muted-foreground/80 focus:outline-none">
+                                </div>
+                                <div id="tag-suggestions" class="hidden absolute left-0 right-0 mt-1 max-h-40 overflow-y-auto rounded-lg border border-border bg-card shadow-lg z-20 p-1.5 flex-wrap gap-1.5"></div>
                             </div>
-                            <button type="submit" class="btn-glow inline-flex h-10 items-center justify-center whitespace-nowrap rounded-md bg-primary px-6 text-sm font-semibold text-primary-foreground shadow transition-all hover:bg-primary/90 hover:scale-[1.02] active:scale-[0.98]">
-                                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="mr-2"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg>
-                                <span>提交留言</span>
+                            <button type="submit" id="submit-message-btn" class="btn-glow inline-flex h-9 items-center justify-center whitespace-nowrap rounded-md bg-primary px-5 text-sm font-semibold text-primary-foreground shadow transition-all hover:bg-primary/90 active:scale-[0.98]">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="mr-1.5"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg>
+                                <span data-i18n="submitButton">提交留言</span>
                             </button>
-                            <span class="hidden sm:inline-flex items-center gap-1 text-xs text-muted-foreground">
-                                <kbd class="px-1.5 py-0.5 rounded border border-border bg-muted font-mono text-[10px]">Ctrl</kbd>
+                            <span class="hidden md:inline-flex items-center gap-1 text-[11px] text-muted-foreground">
+                                <kbd class="px-1.5 py-0.5 rounded border border-border bg-muted font-mono text-[10px]">Ctrl/⌘</kbd>
                                 <span>+</span>
                                 <kbd class="px-1.5 py-0.5 rounded border border-border bg-muted font-mono text-[10px]">Enter</kbd>
                             </span>
@@ -163,58 +236,122 @@
                     </form>
                 </section>
 
-                <section class="rounded-2xl border border-border bg-card/90 p-5 shadow-sm shadow-black/5 backdrop-blur-sm">
-                    <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
-                        <div class="flex flex-wrap items-center gap-2">
-                            <h2 class="flex items-center gap-2 text-sm font-semibold">
-                                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-primary"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-                                <span>搜索留言</span>
-                            </h2>
-                            <span class="hidden text-xs text-muted-foreground sm:inline">支持模糊匹配并保留分页</span>
+                <!-- 紧凑搜索 + 筛选条（支持搜索词 + 标签组合过滤 + 搜索回复内容） -->
+                <section class="rounded-2xl border border-border bg-card/85 px-4 py-3.5 shadow-sm shadow-black/5 backdrop-blur-sm">
+                    <form action="/" method="get" class="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:gap-2.5">
+                        {% if !tag_filter.is_empty() %}
+                        <input type="hidden" name="tag" value="{{ tag_filter }}">
+                        {% endif %}
+                        <div class="flex flex-1 items-center gap-2 rounded-md border border-input bg-background px-3.5 py-1.5 text-sm text-foreground shadow-sm transition-all focus-within:border-ring focus-within:ring-2 focus-within:ring-ring/40 hover:border-ring/50">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="opacity-50 flex-shrink-0"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                            <input type="search" name="q" value="{{ search_term }}" placeholder="搜索留言与回复内容..." data-i18n-placeholder="searchPlaceholder" class="flex-1 bg-transparent text-sm placeholder:text-muted-foreground/80 focus:outline-none">
                         </div>
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <label class="inline-flex h-9 items-center gap-1.5 rounded-md border border-input bg-background px-2.5 text-xs text-muted-foreground shadow-sm">
+                                <span data-i18n="pageSizeLabel">每页</span>
+                                <select name="page_size" class="bg-transparent text-foreground focus:outline-none">
+                                    {% for opt in page_size_options %}
+                                    <option value="{{ opt.value }}"{% if opt.is_selected %} selected{% endif %}>{{ opt.value }} / 页</option>
+                                    {% endfor %}
+                                </select>
+                            </label>
+                            <button type="submit" class="inline-flex h-9 items-center justify-center rounded-md bg-secondary px-4 text-xs font-medium text-secondary-foreground shadow-sm transition hover:bg-secondary/80" data-i18n="searchButton">搜索</button>
+                            {% if !search_term.is_empty() || !tag_filter.is_empty() %}
+                            <a href="/?page_size={{ page_size }}" class="inline-flex h-9 items-center justify-center rounded-md border border-input bg-background px-3 text-xs font-medium transition hover:bg-accent hover:text-accent-foreground" data-i18n="clearFilter">重置</a>
+                            {% endif %}
+                        </div>
+                    </form>
+                    {% if !search_term.is_empty() || active_tag_name.is_some() %}
+                    <div class="mt-2.5 flex flex-wrap items-center gap-2 text-xs">
                         {% if !search_term.is_empty() %}
-                        <span class="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2.5 py-0.5 text-xs font-medium text-primary">
-                            <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
-                            <span>已筛选：{{ search_term }}</span>
+                        <span class="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-2.5 py-0.5 font-medium text-primary">
+                            <span>🔍 {{ search_term }}</span>
+                            <a href="/?page_size={{ page_size }}{% if !tag_filter.is_empty() %}&tag={{ tag_filter }}{% endif %}" class="hover:opacity-75" aria-label="Clear search">×</a>
+                        </span>
+                        {% endif %}
+                        {% if let Some(tag_name) = active_tag_name %}
+                        <span class="inline-flex items-center gap-1.5 rounded-full bg-secondary px-2.5 py-0.5 font-medium text-secondary-foreground">
+                            <span># {{ tag_name }}</span>
+                            <a href="/?page_size={{ page_size }}{% if !search_encoded.is_empty() %}&q={{ search_encoded }}{% endif %}" class="hover:opacity-75" aria-label="Clear tag">×</a>
                         </span>
                         {% endif %}
                     </div>
-                    <form action="/" method="get" class="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-3">
-                        <div class="flex flex-1 items-center gap-2 rounded-md border border-input bg-background px-4 py-2 text-sm text-foreground shadow-sm transition-all focus-within:border-ring focus-within:ring-2 focus-within:ring-ring/40 hover:border-ring/50">
-                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="opacity-50"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-                            <input type="search" name="q" value="{{ search_term }}" placeholder="输入关键字" class="flex-1 bg-transparent text-sm placeholder:text-muted-foreground/80 focus:outline-none">
-                        </div>
-                        <div class="flex items-center gap-2">
-                            <button type="submit" class="inline-flex h-10 items-center justify-center rounded-md bg-secondary px-4 text-sm font-medium text-secondary-foreground shadow-sm transition hover:bg-secondary/80">搜索</button>
-                            {% if !search_term.is_empty() %}<a href="/" class="inline-flex h-10 items-center justify-center rounded-md border border-input bg-background px-4 text-sm font-medium transition hover:bg-accent hover:text-accent-foreground">清除</a>{% endif %}
-                        </div>
-                    </form>
+                    {% endif %}
                 </section>
 
-                <section class="space-y-6">
-                    <ul class="space-y-4">
-                        {% for message in messages %}
-                        <li class="message-item glass-card-hover group/reply rounded-xl text-card-foreground" data-message-id="{{ message.id }}">
-                            <div class="flex flex-col gap-4 p-5 sm:flex-row sm:items-start sm:gap-4">
-                                <div class="hidden sm:block flex-shrink-0 mt-1">
-                                    <div class="w-10 h-10 text-xs rounded-full bg-gradient-to-br {{ message.avatar_gradient }} flex items-center justify-center text-white font-bold shadow-sm select-none ring-2 ring-background/50">
-                                        #{{ message.id|truncate(2, false, "") }}
+                <!-- 留言列表 -->
+                <section class="space-y-5">
+                    <ul id="message-list" class="space-y-4">
+                        {% if messages.is_empty() %}
+                        <li class="empty-state animate-fade-in flex flex-col items-center justify-center gap-5 rounded-2xl border border-dashed border-border bg-gradient-to-b from-card/80 to-card/40 p-14 text-center">
+                            <div class="relative rounded-full bg-gradient-to-br from-muted to-muted/50 p-5 shadow-inner">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" class="text-muted-foreground/50">
+                                    {% if !search_term.is_empty() %}
+                                    <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
+                                    {% else %}
+                                    <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+                                    {% endif %}
+                                </svg>
+                            </div>
+                            <div class="space-y-1.5">
+                                {% if !search_term.is_empty() %}
+                                <p class="text-base font-semibold text-foreground" data-i18n="emptySearch" data-term="{{ search_term }}">没有找到包含 "{{ search_term }}" 的留言</p>
+                                {% else %}
+                                <p class="text-base font-semibold text-foreground" data-i18n="emptyDefault">还没有留言，快来留下第一条消息吧～</p>
+                                {% endif %}
+                                <p class="text-xs text-muted-foreground" data-i18n="emptyHint">在上方输入框中写下你的想法，或调整筛选条件</p>
+                            </div>
+                        </li>
+                        {% else %}
+                        {% for msg in messages %}
+                        <li id="msg-{{ msg.id }}"
+                            class="message-item glass-card-hover group/reply rounded-xl text-card-foreground {% if msg.is_pinned %}is-pinned ring-1 ring-primary/35{% endif %}"
+                            data-message-id="{{ msg.id }}"
+                            data-pinned="{% if msg.is_pinned %}true{% else %}false{% endif %}"
+                            data-tags="{{ msg.tags_csv }}">
+                            <div class="flex flex-col gap-3 p-5 sm:flex-row sm:items-start sm:gap-4">
+                                <div class="hidden sm:block flex-shrink-0 mt-0.5">
+                                    <div class="w-10 h-10 text-xs rounded-full bg-gradient-to-br {{ msg.avatar_gradient }} flex items-center justify-center text-white font-bold shadow-sm select-none ring-2 ring-background/50">
+                                        #{{ msg.id_suffix }}
                                     </div>
                                 </div>
                                 <div class="flex-1 min-w-0">
-                                    <div class="flex items-center gap-2 mb-2">
+                                    <div class="msg-header-row flex items-center gap-2 mb-2">
                                         <div class="sm:hidden flex-shrink-0">
-                                            <div class="w-6 h-6 text-[9px] rounded-full bg-gradient-to-br {{ message.avatar_gradient }} flex items-center justify-center text-white font-bold shadow-sm select-none ring-2 ring-background/50">
-                                                #{{ message.id|truncate(2, false, "") }}
+                                            <div class="w-6 h-6 text-[9px] rounded-full bg-gradient-to-br {{ msg.avatar_gradient }} flex items-center justify-center text-white font-bold shadow-sm select-none ring-2 ring-background/50">
+                                                #{{ msg.id_suffix }}
                                             </div>
                                         </div>
-                                        <p class="text-xs font-medium text-muted-foreground/60" data-timestamp="{{ message.created_at }}">{{ message.display_time }}</p>
+                                        {% if msg.is_pinned %}
+                                        <span class="pin-badge inline-flex items-center gap-1 rounded-full bg-primary/15 px-2 py-0.5 text-[10px] font-semibold text-primary" data-i18n="pinnedBadge">📌 置顶</span>
+                                        {% endif %}
+                                        <p class="text-xs font-medium text-muted-foreground/70" data-timestamp="{{ msg.created_at }}">{{ msg.display_time }}</p>
+                                        {% if let Some(edited) = msg.updated_at %}
+                                        <span class="edited-badge text-[10px] text-muted-foreground/60" title="{{ edited }}" data-i18n="editedBadge">（已编辑）</span>
+                                        {% endif %}
                                     </div>
-                                    <div class="message-content prose prose-slate prose-sm max-w-none dark:prose-invert leading-7 text-foreground/90" data-markdown="{{ message.content|escape }}">{{ message.content|escape }}</div>
-                                    {% if !message.tags.is_empty() %}
-                                    <div class="message-tags flex flex-wrap gap-2 mt-4">
-                                        {% for tag in message.tags %}
-                                        <a href="/?tag={{ tag.id }}" class="tag-item group inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium transition-all hover:brightness-105 hover:shadow-sm active:scale-95" style="background-color: {{ tag.color }}15; color: {{ tag.color }};">
+
+                                    <div class="message-content prose prose-slate prose-sm max-w-none dark:prose-invert leading-7 text-foreground/90" data-markdown="{{ msg.content }}">{{ msg.content }}</div>
+
+                                    <!-- 内联编辑表单（点击编辑按钮后展开） -->
+                                    <form action="/edit" method="post" class="edit-message-form hidden mt-3 space-y-2.5" data-message-id="{{ msg.id }}">
+                                        <input type="hidden" name="id" value="{{ msg.id }}">
+                                        <input type="hidden" name="page" value="{{ current_page }}">
+                                        <input type="hidden" name="page_size" value="{{ page_size }}">
+                                        {% if !search_term.is_empty() %}<input type="hidden" name="q" value="{{ search_term }}">{% endif %}
+                                        {% if !tag_filter.is_empty() %}<input type="hidden" name="tag" value="{{ tag_filter }}">{% endif %}
+                                        <textarea name="content" rows="4" required maxlength="{{ max_message_length }}" class="block w-full rounded-lg border border-input bg-background px-3 py-2 text-sm leading-6 text-foreground shadow-sm focus:border-ring focus:outline-none focus:ring-2 focus:ring-ring/40">{{ msg.content }}</textarea>
+                                        <input type="text" name="tags" value="{{ msg.tags_csv }}" placeholder="标签（逗号或空格分隔）" data-i18n-placeholder="tagsPlaceholder" class="block w-full rounded-md border border-input bg-background px-3 py-1.5 text-xs text-foreground shadow-sm focus:border-ring focus:outline-none focus:ring-2 focus:ring-ring/40">
+                                        <div class="flex items-center justify-end gap-2">
+                                            <button type="button" class="edit-cancel-btn inline-flex h-8 items-center rounded-md border border-input bg-background px-3 text-xs font-medium text-muted-foreground hover:bg-accent hover:text-accent-foreground transition" data-i18n="cancelButton">取消</button>
+                                            <button type="submit" class="inline-flex h-8 items-center rounded-md bg-primary px-3.5 text-xs font-medium text-primary-foreground shadow hover:bg-primary/90 transition" data-i18n="saveButton">保存修改</button>
+                                        </div>
+                                    </form>
+
+                                    {% if !msg.tags.is_empty() %}
+                                    <div class="message-tags flex flex-wrap gap-2 mt-3.5">
+                                        {% for tag in msg.tags %}
+                                        <a href="/?tag={{ tag.id }}&page_size={{ page_size }}{% if !search_encoded.is_empty() %}&q={{ search_encoded }}{% endif %}" class="tag-item group inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium transition-all hover:brightness-105 hover:shadow-sm active:scale-95" style="background-color: {{ tag.color }}15; color: {{ tag.color }};">
                                             <span class="opacity-40 transition-opacity group-hover:opacity-60">#</span>
                                             {{ tag.name }}
                                         </a>
@@ -222,62 +359,69 @@
                                     </div>
                                     {% endif %}
                                 </div>
-                                <form action="/delete" method="post" class="flex shrink-0 items-center justify-end sm:self-start sm:ml-auto">
-                                    <input type="hidden" name="id" value="{{ message.id }}">
+                                <form action="/delete" method="post" class="delete-message-form flex shrink-0 items-center justify-end sm:self-start sm:ml-auto">
+                                    <input type="hidden" name="id" value="{{ msg.id }}">
                                     <input type="hidden" name="page" value="{{ current_page }}">
+                                    <input type="hidden" name="page_size" value="{{ page_size }}">
                                     {% if !search_term.is_empty() %}<input type="hidden" name="q" value="{{ search_term }}">{% endif %}
                                     {% if !tag_filter.is_empty() %}<input type="hidden" name="tag" value="{{ tag_filter }}">{% endif %}
-                                    <button type="submit" class="inline-flex h-8 w-8 items-center justify-center rounded-full text-muted-foreground/60 hover:text-destructive hover:bg-destructive/10 transition-all active:scale-90 opacity-0 group-hover/reply:opacity-100 focus:opacity-100">
-                                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
+                                    <button type="submit" class="inline-flex h-8 w-8 items-center justify-center rounded-full text-muted-foreground/60 hover:text-destructive hover:bg-destructive/10 transition-all active:scale-90 opacity-0 group-hover/reply:opacity-100 focus:opacity-100" data-i18n-title="deleteButton" title="删除">
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
                                     </button>
                                 </form>
                             </div>
-                            <div class="replies-section border-t border-border/50 mx-5 px-0 pb-5 pt-4">
-                                {% if !message.replies.is_empty() %}
+
+                            <!-- 回复区 -->
+                            <div class="replies-section border-t border-border/50 mx-5 px-0 pb-4 pt-3.5">
+                                {% if !msg.replies.is_empty() %}
                                 <div class="replies-list divide-y divide-border/50">
-                                    {% for reply in message.replies %}
+                                    {% for reply in msg.replies %}
                                     <div class="reply-item group/item flex gap-3 py-3 first:pt-0 last:pb-0" data-reply-id="{{ reply.id }}">
                                         <div class="flex-shrink-0 mt-1">
                                             <div class="w-6 h-6 text-[9px] rounded-full bg-gradient-to-br {{ reply.avatar_gradient }} flex items-center justify-center text-white font-bold shadow-sm select-none ring-2 ring-background/50">
-                                                #{{ reply.id|truncate(2, false, "") }}
+                                                #{{ reply.id_suffix }}
                                             </div>
                                         </div>
                                         <div class="flex-1 min-w-0">
                                             <p class="text-[10px] font-medium text-muted-foreground mb-1" data-timestamp="{{ reply.created_at }}">{{ reply.display_time }}</p>
-                                            <div class="reply-content prose prose-slate max-w-none text-xs dark:prose-invert" data-markdown="{{ reply.content|escape }}">{{ reply.content|escape }}</div>
+                                            <div class="reply-content prose prose-slate max-w-none text-xs dark:prose-invert" data-markdown="{{ reply.content }}">{{ reply.content }}</div>
                                         </div>
-                                        <form action="/delete-reply" method="post" class="flex-shrink-0 self-start opacity-0 group-hover/item:opacity-100 transition-opacity">
+                                        <form action="/delete-reply" method="post" class="delete-reply-form flex-shrink-0 self-start opacity-0 group-hover/item:opacity-100 focus-within:opacity-100 transition-opacity">
                                             <input type="hidden" name="id" value="{{ reply.id }}">
                                             <input type="hidden" name="page" value="{{ current_page }}">
+                                            <input type="hidden" name="page_size" value="{{ page_size }}">
                                             {% if !search_term.is_empty() %}<input type="hidden" name="q" value="{{ search_term }}">{% endif %}
                                             {% if !tag_filter.is_empty() %}<input type="hidden" name="tag" value="{{ tag_filter }}">{% endif %}
-                                            <button type="submit" class="inline-flex h-6 w-6 items-center justify-center rounded text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition">
-                                                <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
+                                            <button type="submit" class="inline-flex h-6 w-6 items-center justify-center rounded text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition" data-i18n-title="deleteButton" title="删除">
+                                                <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
                                             </button>
                                         </form>
                                     </div>
                                     {% endfor %}
                                 </div>
                                 {% endif %}
-                                <div class="reply-form-container {% if !message.replies.is_empty() %}mt-3{% endif %}">
-                                    <button type="button" class="reply-toggle-btn inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-primary transition" data-message-id="{{ message.id }}">
-                                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 21 1.9-5.7a8.5 8.5 0 1 1 3.8 3.8z"/></svg>
-                                        <span>添加答复</span>
-                                        {% if !message.replies.is_empty() %}<span class="text-[10px] text-muted-foreground/70">({{ message.replies.len() }})</span>{% endif %}
+                                <div class="reply-form-container {% if !msg.replies.is_empty() %}mt-3{% endif %}">
+                                    <button type="button" class="reply-toggle-btn inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-primary transition" data-message-id="{{ msg.id }}">
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m3 21 1.9-5.7a8.5 8.5 0 1 1 3.8 3.8z"/></svg>
+                                        <span data-i18n="replyButton">添加答复</span>
+                                        {% if !msg.replies.is_empty() %}
+                                        <span class="reply-count-badge text-[10px] text-muted-foreground/70">({{ msg.replies.len() }})</span>
+                                        {% endif %}
                                     </button>
-                                    <form action="/reply" method="post" class="reply-form hidden mt-3" data-message-id="{{ message.id }}">
-                                        <input type="hidden" name="message_id" value="{{ message.id }}">
+                                    <form action="/reply" method="post" class="reply-form hidden mt-3" data-message-id="{{ msg.id }}">
+                                        <input type="hidden" name="message_id" value="{{ msg.id }}">
                                         <input type="hidden" name="page" value="{{ current_page }}">
+                                        <input type="hidden" name="page_size" value="{{ page_size }}">
                                         {% if !search_term.is_empty() %}<input type="hidden" name="q" value="{{ search_term }}">{% endif %}
                                         {% if !tag_filter.is_empty() %}<input type="hidden" name="tag" value="{{ tag_filter }}">{% endif %}
                                         <div class="flex gap-2">
-                                            <textarea name="content" rows="2" required placeholder="输入答复内容..." class="flex-1 rounded-lg border border-input bg-background px-3 py-2 text-xs leading-5 text-foreground shadow-sm focus:border-ring focus:outline-none focus:ring-2 focus:ring-ring/40 resize-none"></textarea>
+                                            <textarea name="content" rows="2" required placeholder="输入答复内容...（支持 Markdown，Ctrl/⌘ + Enter 发送）" data-i18n-placeholder="replyPlaceholder" class="flex-1 rounded-lg border border-input bg-background px-3 py-2 text-xs leading-5 text-foreground shadow-sm focus:border-ring focus:outline-none focus:ring-2 focus:ring-ring/40 resize-none"></textarea>
                                             <div class="flex flex-col gap-1">
-                                                <button type="submit" class="inline-flex h-8 items-center justify-center rounded-md bg-primary px-3 text-xs font-medium text-primary-foreground shadow transition hover:bg-primary/90">
-                                                    <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg>
+                                                <button type="submit" class="inline-flex h-8 items-center justify-center rounded-md bg-primary px-3 text-xs font-medium text-primary-foreground shadow transition hover:bg-primary/90" data-i18n-title="replySubmit" title="发送">
+                                                    <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg>
                                                 </button>
-                                                <button type="button" class="reply-cancel-btn inline-flex h-8 items-center justify-center rounded-md border border-input bg-background px-3 text-xs font-medium text-muted-foreground shadow-sm transition hover:bg-accent hover:text-accent-foreground">
-                                                    <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+                                                <button type="button" class="reply-cancel-btn inline-flex h-8 items-center justify-center rounded-md border border-input bg-background px-3 text-xs font-medium text-muted-foreground shadow-sm transition hover:bg-accent hover:text-accent-foreground" data-i18n-title="cancelButton" title="取消">
+                                                    <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
                                                 </button>
                                             </div>
                                         </div>
@@ -285,60 +429,28 @@
                                 </div>
                             </div>
                         </li>
-                        {% else %}
-                        {% if !search_term.is_empty() %}
-                        <li class="animate-fade-in flex flex-col items-center justify-center gap-6 rounded-2xl border border-dashed border-border bg-gradient-to-b from-card/80 to-card/40 p-16 text-center">
-                            <div class="relative">
-                                <div class="absolute inset-0 animate-pulse rounded-full bg-primary/10 blur-xl"></div>
-                                <div class="relative rounded-full bg-gradient-to-br from-muted to-muted/50 p-6 shadow-inner">
-                                    <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="text-muted-foreground/50">
-                                        <circle cx="11" cy="11" r="8"/>
-                                        <path d="m21 21-4.3-4.3"/>
-                                        <path d="M8 8l6 6" class="text-destructive/50"/>
-                                    </svg>
-                                </div>
-                            </div>
-                            <div class="space-y-2">
-                                <p class="text-base font-semibold text-foreground">没有找到包含 "{{ search_term }}" 的留言</p>
-                                <p class="text-sm text-muted-foreground">试试其他关键字，或者清除搜索条件</p>
-                            </div>
-                        </li>
-                        {% else %}
-                        <li class="animate-fade-in flex flex-col items-center justify-center gap-6 rounded-2xl border border-dashed border-border bg-gradient-to-b from-card/80 to-card/40 p-16 text-center">
-                            <div class="relative">
-                                <div class="absolute inset-0 animate-pulse rounded-full bg-primary/10 blur-xl"></div>
-                                <div class="relative rounded-full bg-gradient-to-br from-muted to-muted/50 p-6 shadow-inner">
-                                    <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="text-muted-foreground/50">
-                                        <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
-                                        <path d="M8 10h.01"/>
-                                        <path d="M12 10h.01"/>
-                                        <path d="M16 10h.01"/>
-                                    </svg>
-                                </div>
-                            </div>
-                            <div class="space-y-2">
-                                <p class="text-base font-semibold text-foreground">还没有留言，快来留下第一条消息吧～</p>
-                                <p class="text-sm text-muted-foreground">在上方输入框中写下你的想法</p>
-                            </div>
-                        </li>
-                        {% endif %}
                         {% endfor %}
+                        {% endif %}
                     </ul>
+
                     {% if total_pages > 1 %}
                     <nav class="flex flex-col gap-3 rounded-xl border border-border bg-card/70 p-4 shadow-sm sm:flex-row sm:items-center sm:justify-between">
-                        <div class="text-xs text-muted-foreground">第 {{ current_page }} / {{ total_pages }} 页</div>
+                        <div class="text-xs text-muted-foreground" data-i18n="paginationSummary" data-current="{{ current_page }}" data-total="{{ total_pages }}">第 {{ current_page }} / {{ total_pages }} 页</div>
                         <div class="flex flex-wrap items-center gap-2">
-                            <a href="/?page={{ prev_page }}{% if !search_term.is_empty() %}&q={{ search_term }}{% endif %}{% if !tag_filter.is_empty() %}&tag={{ tag_filter }}{% endif %}" class="inline-flex h-9 min-w-[2.25rem] items-center justify-center rounded-md border border-input px-3 text-xs font-medium transition hover:bg-accent hover:text-accent-foreground {% if current_page == 1 %}cursor-not-allowed bg-muted text-muted-foreground{% endif %}">上一页</a>
+                            <a href="/?page={{ prev_page }}&page_size={{ page_size }}{% if !search_encoded.is_empty() %}&q={{ search_encoded }}{% endif %}{% if !tag_filter.is_empty() %}&tag={{ tag_filter }}{% endif %}"
+                               class="inline-flex h-9 min-w-[2.25rem] items-center justify-center rounded-md border border-input px-3 text-xs font-medium transition hover:bg-accent hover:text-accent-foreground {% if current_page == 1 %}cursor-not-allowed bg-muted text-muted-foreground{% endif %}" data-i18n="prevPage">上一页</a>
                             <div class="flex items-center gap-1">
-                                {% for page in pages %}
-                                {% if page == "..." %}
+                                {% for p in pages %}
+                                {% if p.is_ellipsis %}
                                 <span class="px-2 text-muted-foreground">...</span>
                                 {% else %}
-                                <a href="/?page={{ page }}{% if !search_term.is_empty() %}&q={{ search_term }}{% endif %}{% if !tag_filter.is_empty() %}&tag={{ tag_filter }}{% endif %}" class="inline-flex h-9 min-w-[2.25rem] items-center justify-center rounded-md border border-input px-3 text-xs font-medium transition hover:bg-accent hover:text-accent-foreground {% if page|fmt == current_page|fmt %}bg-primary text-primary-foreground shadow hover:bg-primary/90{% endif %}">{{ page }}</a>
+                                <a href="/?page={{ p.page_num }}&page_size={{ page_size }}{% if !search_encoded.is_empty() %}&q={{ search_encoded }}{% endif %}{% if !tag_filter.is_empty() %}&tag={{ tag_filter }}{% endif %}"
+                                   class="inline-flex h-9 min-w-[2.25rem] items-center justify-center rounded-md border border-input px-3 text-xs font-medium transition hover:bg-accent hover:text-accent-foreground {% if p.is_active %}bg-primary text-primary-foreground shadow hover:bg-primary/90{% endif %}">{{ p.label }}</a>
                                 {% endif %}
                                 {% endfor %}
                             </div>
-                            <a href="/?page={{ next_page }}{% if !search_term.is_empty() %}&q={{ search_term }}{% endif %}{% if !tag_filter.is_empty() %}&tag={{ tag_filter }}{% endif %}" class="inline-flex h-9 min-w-[2.25rem] items-center justify-center rounded-md border border-input px-3 text-xs font-medium transition hover:bg-accent hover:text-accent-foreground {% if current_page == total_pages %}cursor-not-allowed bg-muted text-muted-foreground{% endif %}">下一页</a>
+                            <a href="/?page={{ next_page }}&page_size={{ page_size }}{% if !search_encoded.is_empty() %}&q={{ search_encoded }}{% endif %}{% if !tag_filter.is_empty() %}&tag={{ tag_filter }}{% endif %}"
+                               class="inline-flex h-9 min-w-[2.25rem] items-center justify-center rounded-md border border-input px-3 text-xs font-medium transition hover:bg-accent hover:text-accent-foreground {% if current_page == total_pages %}cursor-not-allowed bg-muted text-muted-foreground{% endif %}" data-i18n="nextPage">下一页</a>
                         </div>
                     </nav>
                     {% endif %}
@@ -346,9 +458,28 @@
             </div>
         </main>
     </div>
-    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/dompurify@3.0.6/dist/purify.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js" referrerpolicy="no-referrer"></script>
-    <script src="/static/app.js"></script>
+
+    <!-- 管理口令解锁弹窗（仅在配置了 ADMIN_TOKEN 时使用） -->
+    <div id="admin-modal" class="fixed inset-0 z-50 hidden" role="dialog" aria-modal="true">
+        <div class="fixed inset-0 bg-black/50 backdrop-blur-sm" data-close-admin-modal></div>
+        <div class="fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[calc(100%-2rem)] max-w-sm rounded-xl border border-border bg-card p-6 shadow-xl">
+            <h3 class="text-base font-semibold text-foreground mb-1.5" data-i18n="adminModalTitle">管理员口令验证</h3>
+            <p class="text-xs text-muted-foreground mb-4" data-i18n="adminModalDesc">当前站点已开启管理保护，输入 ADMIN_TOKEN 后可执行编辑、置顶、删除与导入操作。</p>
+            <form id="admin-token-form" class="space-y-3">
+                <input type="password" id="admin-token-input" required placeholder="输入管理口令..." data-i18n-placeholder="adminTokenPlaceholder" class="block w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground focus:border-ring focus:outline-none focus:ring-2 focus:ring-ring/40">
+                <div class="flex items-center justify-end gap-2">
+                    <button type="button" id="admin-logout-btn" class="hidden mr-auto text-xs text-destructive hover:underline" data-i18n="adminLockAction">退出解锁</button>
+                    <button type="button" data-close-admin-modal class="inline-flex h-9 items-center rounded-md border border-input bg-background px-3.5 text-xs font-medium transition hover:bg-accent hover:text-accent-foreground" data-i18n="cancelButton">取消</button>
+                    <button type="submit" class="inline-flex h-9 items-center rounded-md bg-primary px-4 text-xs font-medium text-primary-foreground shadow hover:bg-primary/90" data-i18n="adminUnlockAction">验证解锁</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- 本地离线依赖，无任何外部 CDN 依赖 -->
+    <script src="/static/vendor/marked.min.js"></script>
+    <script src="/static/vendor/purify.min.js"></script>
+    <script src="/static/vendor/highlight.min.js"></script>
+    <script type="module" src="/static/js/main.js"></script>
 </body>
 </html>

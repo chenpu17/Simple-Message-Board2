@@ -6,93 +6,62 @@
     <title>数据看板 - 简易留言板</title>
     <script>
         (function() {
+            var mode = 'light';
             try {
-                const storedTheme = localStorage.getItem('theme');
-                const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-                if (storedTheme === 'dark' || (!storedTheme && prefersDark)) {
-                    document.documentElement.classList.add('dark');
+                var storedTheme = localStorage.getItem('theme');
+                if (storedTheme === 'light' || storedTheme === 'dark' || storedTheme === 'cyberpunk') {
+                    mode = storedTheme;
+                } else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+                    mode = 'dark';
                 }
             } catch (error) {}
+            if (mode === 'cyberpunk') {
+                document.documentElement.classList.add('dark', 'cyberpunk');
+            } else if (mode === 'dark') {
+                document.documentElement.classList.add('dark');
+            }
+            document.documentElement.dataset.theme = mode;
         })();
     </script>
-    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="/static/vendor/tailwind.css">
+    <link rel="stylesheet" href="/static/app.css">
+    <link rel="stylesheet" href="/static/themes/theme-light.css" id="theme-stylesheet">
     <script>
-        tailwind.config = {
-            darkMode: 'class',
-            theme: {
-                extend: {
-                    colors: {
-                        border: 'hsl(var(--border))',
-                        input: 'hsl(var(--input))',
-                        ring: 'hsl(var(--ring))',
-                        background: 'hsl(var(--background))',
-                        foreground: 'hsl(var(--foreground))',
-                        primary: { DEFAULT: 'hsl(var(--primary))', foreground: 'hsl(var(--primary-foreground))' },
-                        secondary: { DEFAULT: 'hsl(var(--secondary))', foreground: 'hsl(var(--secondary-foreground))' },
-                        destructive: { DEFAULT: 'hsl(var(--destructive))', foreground: 'hsl(var(--destructive-foreground))' },
-                        muted: { DEFAULT: 'hsl(var(--muted))', foreground: 'hsl(var(--muted-foreground))' },
-                        accent: { DEFAULT: 'hsl(var(--accent))', foreground: 'hsl(var(--accent-foreground))' },
-                        card: { DEFAULT: 'hsl(var(--card))', foreground: 'hsl(var(--card-foreground))' }
-                    },
-                    borderRadius: { lg: 'var(--radius)', md: 'calc(var(--radius) - 2px)', sm: 'calc(var(--radius) - 4px)' },
-                    fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'], mono: ['JetBrains Mono', 'monospace'] }
-                }
+        (function() {
+            var link = document.getElementById('theme-stylesheet');
+            var mode = document.documentElement.dataset.theme;
+            if (link && (mode === 'dark' || mode === 'cyberpunk')) {
+                link.href = '/static/themes/theme-' + mode + '.css';
             }
-        };
+        })();
     </script>
-    <style>
-        :root {
-            color-scheme: light;
-            --background: 0 0% 100%; --foreground: 222.2 47.4% 11.2%;
-            --muted: 210 40% 96.1%; --muted-foreground: 215.4 16.3% 46.9%;
-            --border: 214.3 31.8% 91.4%; --input: 214.3 31.8% 91.4%;
-            --card: 0 0% 100%; --card-foreground: 222.2 47.4% 11.2%;
-            --primary: 221.2 83.2% 53.3%; --primary-foreground: 210 40% 98%;
-            --secondary: 210 40% 96.1%; --secondary-foreground: 222.2 47.4% 11.2%;
-            --accent: 210 40% 96.1%; --accent-foreground: 222.2 47.4% 11.2%;
-            --destructive: 0 72.2% 50.6%; --destructive-foreground: 210 40% 98%;
-            --ring: 221.2 83.2% 53.3%; --radius: 0.9rem;
-        }
-        .dark {
-            color-scheme: dark;
-            --background: 222.2 84% 4.9%; --foreground: 210 40% 98%;
-            --muted: 217.2 32.6% 17.5%; --muted-foreground: 215 20.2% 65.1%;
-            --border: 217.2 32.6% 17.5%; --input: 217.2 32.6% 17.5%;
-            --card: 222.2 84% 4.9%; --card-foreground: 210 40% 98%;
-            --primary: 217.2 91.2% 59.8%; --primary-foreground: 222.2 47.4% 11.2%;
-            --secondary: 217.2 32.6% 17.5%; --secondary-foreground: 210 40% 98%;
-            --accent: 217.2 32.6% 17.5%; --accent-foreground: 210 40% 98%;
-            --destructive: 0 62.8% 45.6%; --destructive-foreground: 210 40% 98%;
-            --ring: 224.3 76.3% 48%;
-        }
-    </style>
-    <link rel="preconnect" href="https://fonts.bunny.net">
-    <link href="https://fonts.bunny.net/css?family=inter:400,500,600|jetbrains-mono:400,500" rel="stylesheet" />
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="/static/vendor/chart.umd.min.js"></script>
 </head>
-<body class="min-h-screen bg-background text-foreground">
+<body class="min-h-screen bg-background text-foreground antialiased">
     <div class="relative isolate">
         <div class="pointer-events-none absolute inset-x-0 top-[-14rem] -z-10 transform-gpu overflow-hidden blur-3xl" aria-hidden="true">
-            <div class="relative left-1/2 aspect-[1108/632] w-[72rem] -translate-x-1/2 bg-gradient-to-tr from-indigo-300 via-sky-200 to-purple-200 opacity-60 dark:from-indigo-950 dark:via-slate-800 dark:to-purple-900"></div>
+            <div class="relative left-1/2 aspect-[1108/632] w-[72rem] -translate-x-1/2 bg-gradient-to-tr from-indigo-300 via-sky-200 to-purple-200 opacity-50 dark:from-indigo-950 dark:via-slate-800 dark:to-purple-900"></div>
         </div>
-        <main class="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6 lg:px-8">
+        <main class="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 lg:px-8">
             <div class="flex flex-col gap-6">
                 <section class="flex flex-col gap-4 rounded-2xl border border-border bg-card/90 p-6 shadow-lg shadow-black/5 backdrop-blur">
                     <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                        <div class="space-y-2">
-                            <p class="text-xs uppercase tracking-[0.2em] text-muted-foreground">Analytics Dashboard</p>
-                            <h1 class="text-3xl font-semibold tracking-tight">
-                                <span>数据看板</span>
-                                <span class="ml-2 text-base font-normal text-muted-foreground/60">v{{ version }}</span>
-                            </h1>
-                            <p class="text-sm text-muted-foreground">留言板运营数据统计与分析</p>
+                        <div class="space-y-1">
+                            <div class="flex items-center gap-2.5 flex-wrap">
+                                <h1 class="text-2xl sm:text-3xl font-bold tracking-tight" data-dash-i18n="title">数据看板</h1>
+                                <span class="text-xs font-mono text-muted-foreground/70 bg-muted/70 px-2 py-0.5 rounded-full">v{{ version }}</span>
+                            </div>
+                            <p class="text-sm text-muted-foreground" data-dash-i18n="subtitle">留言板运营数据统计与运行监控（按本地时区统计）</p>
                         </div>
-                        <div class="flex items-center gap-3 self-end sm:self-auto">
-                            <a href="/" class="inline-flex h-9 items-center gap-2 rounded-md border border-input bg-background px-4 text-xs font-medium shadow-sm transition hover:bg-accent hover:text-accent-foreground">
-                                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
-                                <span>返回首页</span>
+                        <div class="flex items-center gap-2.5 self-end sm:self-auto flex-wrap">
+                            <a href="/" class="inline-flex h-9 items-center gap-2 whitespace-nowrap rounded-md border border-input bg-background px-3 text-xs font-medium shadow-sm transition hover:bg-accent hover:text-accent-foreground">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>
+                                <span data-dash-i18n="backHome">返回留言板</span>
                             </a>
-                            <button type="button" id="theme-toggle" class="inline-flex h-9 items-center gap-2 rounded-md border border-input bg-background px-3 text-xs font-medium shadow-sm transition hover:bg-accent hover:text-accent-foreground">
+                            <button type="button" id="language-toggle" class="inline-flex h-9 items-center gap-1 whitespace-nowrap rounded-md border border-input bg-background px-3 text-xs font-medium shadow-sm transition hover:bg-accent hover:text-accent-foreground" title="Switch language">
+                                <span class="language-toggle-label">中文</span>
+                            </button>
+                            <button type="button" id="theme-toggle" class="inline-flex h-9 items-center gap-2 whitespace-nowrap rounded-md border border-input bg-background px-3 text-xs font-medium shadow-sm transition hover:bg-accent hover:text-accent-foreground">
                                 <span aria-hidden="true">☀️</span>
                                 <span class="theme-toggle-label">亮色</span>
                             </button>
@@ -100,6 +69,7 @@
                     </div>
                 </section>
 
+                <!-- 概览指标卡片 -->
                 <section class="grid grid-cols-2 gap-4 lg:grid-cols-4">
                     <div class="rounded-xl border border-border bg-card/90 p-5 shadow-sm backdrop-blur transition hover:shadow-md">
                         <div class="flex items-center justify-between">
@@ -109,7 +79,7 @@
                         </div>
                         <div class="mt-4">
                             <p class="text-2xl font-bold tracking-tight">{{ total_messages_ever }}</p>
-                            <p class="text-xs text-muted-foreground mt-1">历史总留言</p>
+                            <p class="text-xs text-muted-foreground mt-1" data-dash-i18n="statTotalEver">历史总留言</p>
                         </div>
                     </div>
                     <div class="rounded-xl border border-border bg-card/90 p-5 shadow-sm backdrop-blur transition hover:shadow-md">
@@ -120,7 +90,7 @@
                         </div>
                         <div class="mt-4">
                             <p class="text-2xl font-bold tracking-tight">{{ current_message_count }}</p>
-                            <p class="text-xs text-muted-foreground mt-1">当前留言数</p>
+                            <p class="text-xs text-muted-foreground mt-1" data-dash-i18n="statCurrentMessages">当前留言数</p>
                         </div>
                     </div>
                     <div class="rounded-xl border border-border bg-card/90 p-5 shadow-sm backdrop-blur transition hover:shadow-md">
@@ -131,7 +101,7 @@
                         </div>
                         <div class="mt-4">
                             <p class="text-2xl font-bold tracking-tight">{{ current_reply_count }}</p>
-                            <p class="text-xs text-muted-foreground mt-1">总答复数</p>
+                            <p class="text-xs text-muted-foreground mt-1" data-dash-i18n="statTotalReplies">总答复数</p>
                         </div>
                     </div>
                     <div class="rounded-xl border border-border bg-card/90 p-5 shadow-sm backdrop-blur transition hover:shadow-md">
@@ -142,178 +112,428 @@
                         </div>
                         <div class="mt-4">
                             <p class="text-2xl font-bold tracking-tight">{{ avg_message_length }}</p>
-                            <p class="text-xs text-muted-foreground mt-1">平均字数</p>
+                            <p class="text-xs text-muted-foreground mt-1" data-dash-i18n="statAvgLength">平均字数</p>
                         </div>
                     </div>
                 </section>
 
-                <section class="grid gap-6 lg:grid-cols-2">
-                    <div class="rounded-xl border border-border bg-card/90 p-5 shadow-sm backdrop-blur">
-                        <h3 class="text-sm font-semibold mb-4 flex items-center gap-2">
-                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-primary"><line x1="12" x2="12" y1="20" y2="10"/><line x1="18" x2="18" y1="20" y2="4"/><line x1="6" x2="6" y1="20" y2="16"/></svg>
-                            <span>每日留言趋势（最近30天）</span>
-                        </h3>
-                        <div class="h-64">
-                            <canvas id="dailyChart"></canvas>
-                        </div>
-                    </div>
-                    <div class="rounded-xl border border-border bg-card/90 p-5 shadow-sm backdrop-blur">
-                        <h3 class="text-sm font-semibold mb-4 flex items-center gap-2">
-                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-primary"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-                            <span>活跃时段分布（24小时）</span>
-                        </h3>
-                        <div class="h-64">
-                            <canvas id="hourlyChart"></canvas>
-                        </div>
-                    </div>
-                </section>
-
-                {% if !tag_ranking.is_empty() %}
+                <!-- 运行监控 -->
+                {% if !runtime_metrics.is_empty() %}
                 <section class="rounded-xl border border-border bg-card/90 p-5 shadow-sm backdrop-blur">
                     <h3 class="text-sm font-semibold mb-4 flex items-center gap-2">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-primary"><path d="M12 2H2v10l9.29 9.29c.94.94 2.48.94 3.42 0l6.58-6.58c.94-.94.94-2.48 0-3.42L12 2Z"/><path d="M7 7h.01"/></svg>
-                        <span>标签使用排行 TOP {{ tag_ranking.len() }}</span>
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-primary"><path d="M22 12h-4"/><path d="M6 12H2"/><path d="M12 6V2"/><path d="M12 22v-4"/><path d="m17 7-2.5 2.5"/><path d="M9.5 14.5 7 17"/><path d="m17 17-2.5-2.5"/><path d="M9.5 9.5 7 7"/><circle cx="12" cy="12" r="3"/></svg>
+                        <span data-dash-i18n="runtimeTitle">运行监控</span>
                     </h3>
-                    <div class="space-y-3">
-                        {% for tag in tag_ranking %}
-                        <div class="flex items-center gap-3">
-                            <span class="w-6 text-xs text-muted-foreground text-right">{{ loop.index }}</span>
-                            <div class="flex-1">
-                                <div class="flex items-center justify-between mb-1">
-                                    <span class="text-sm font-medium flex items-center gap-1.5">
-                                        <span class="inline-block h-2 w-2 rounded-full" style="background-color: {{ tag.color }};"></span>
-                                        {{ tag.name }}
-                                    </span>
-                                    <span class="text-xs text-muted-foreground">{{ tag.usage_count }} 次</span>
-                                </div>
-                                <div class="h-2 rounded-full bg-muted overflow-hidden">
-                                    <div class="h-full rounded-full transition-all" style="width: {{ tag.percentage }}%; background-color: {{ tag.color }};"></div>
-                                </div>
-                            </div>
+                    <div class="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
+                        {% for metric in runtime_metrics %}
+                        <div class="rounded-xl border border-border/70 bg-muted/20 p-4">
+                            <p class="text-xs font-medium text-muted-foreground" data-dash-runtime-text="{{ metric.label }}">{{ metric.label }}</p>
+                            <p class="mt-2 text-xl font-semibold tracking-tight">{{ metric.value }}</p>
+                            <p class="mt-1 text-xs text-muted-foreground" data-dash-runtime-text="{{ metric.hint }}">{{ metric.hint }}</p>
                         </div>
                         {% endfor %}
                     </div>
                 </section>
                 {% endif %}
 
-                {% if !top_messages.is_empty() %}
-                <section class="rounded-xl border border-border bg-card/90 p-5 shadow-sm backdrop-blur">
-                    <h3 class="text-sm font-semibold mb-4 flex items-center gap-2">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-primary"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>
-                        <span>热门留言 TOP {{ top_messages.len() }}</span>
-                    </h3>
-                    <div class="space-y-2">
-                        {% for msg in top_messages %}
-                        <div class="flex items-start gap-3 p-3 rounded-lg bg-muted/30 hover:bg-muted/50 transition">
-                            <span class="flex-shrink-0 w-6 h-6 rounded-full bg-primary/10 text-primary text-xs font-bold flex items-center justify-center">{{ loop.index }}</span>
-                            <div class="flex-1 min-w-0">
-                                <p class="text-sm text-foreground line-clamp-2">{{ msg.content }}</p>
-                                <p class="text-xs text-muted-foreground mt-1">{{ msg.reply_count }} 条答复</p>
-                            </div>
-                        </div>
-                        {% endfor %}
+                <!-- 趋势与时段分布图表 -->
+                <section class="grid gap-4 lg:grid-cols-2">
+                    <div class="rounded-xl border border-border bg-card/90 p-5 shadow-sm backdrop-blur">
+                        <h3 class="text-sm font-semibold mb-4 flex items-center gap-2">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="text-primary"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg>
+                            <span data-dash-i18n="dailyTrendTitle">近 30 天趋势</span>
+                        </h3>
+                        <div class="h-64"><canvas id="dailyChart"></canvas></div>
+                    </div>
+                    <div class="rounded-xl border border-border bg-card/90 p-5 shadow-sm backdrop-blur">
+                        <h3 class="text-sm font-semibold mb-4 flex items-center gap-2">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="text-primary"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                            <span data-dash-i18n="hourlyTitle">24 小时活跃分布</span>
+                        </h3>
+                        <div class="h-64"><canvas id="hourlyChart"></canvas></div>
                     </div>
                 </section>
-                {% endif %}
+
+                <!-- 来源 IP 每日统计 -->
+                <section class="rounded-xl border border-border bg-card/90 p-5 shadow-sm backdrop-blur">
+                    <div class="flex items-center justify-between gap-3 mb-4">
+                        <div>
+                            <h3 class="text-sm font-semibold flex items-center gap-2">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-primary"><path d="M12 2v20"/><path d="M2 12h20"/><path d="M4.93 4.93a10 10 0 0 1 14.14 14.14"/><path d="M19.07 4.93A10 10 0 0 0 4.93 19.07"/></svg>
+                                <span data-dash-i18n="sourceIpTitle">来源 IP 每日统计</span>
+                            </h3>
+                            <p class="mt-1 text-xs text-muted-foreground" data-dash-i18n="sourceIpSummary" data-count="{{ unique_source_ip_count }}">最近 20 条按日期/IP 聚合记录，已记录唯一 IP：{{ unique_source_ip_count }}</p>
+                        </div>
+                        <div class="rounded-full bg-primary/10 px-3 py-1 text-xs font-medium text-primary" data-dash-i18n="uniqueIpBadge" data-count="{{ unique_source_ip_count }}">{{ unique_source_ip_count }} 个唯一 IP</div>
+                    </div>
+                    {% if daily_ip_stats.is_empty() %}
+                    <p class="text-sm text-muted-foreground" data-dash-i18n="noIpData">暂无来源 IP 统计数据</p>
+                    {% else %}
+                    <div class="overflow-x-auto">
+                        <table class="min-w-full border-separate border-spacing-0 overflow-hidden rounded-lg border border-border/60">
+                            <thead class="bg-muted/40">
+                                <tr>
+                                    <th class="px-3 py-2 text-left text-xs font-semibold text-muted-foreground" data-dash-i18n="colDate">日期</th>
+                                    <th class="px-3 py-2 text-left text-xs font-semibold text-muted-foreground" data-dash-i18n="colSourceIp">来源 IP</th>
+                                    <th class="px-3 py-2 text-right text-xs font-semibold text-muted-foreground" data-dash-i18n="colMessageCount">留言数</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for item in daily_ip_stats %}
+                                <tr class="border-t border-border/60">
+                                    <td class="px-3 py-2 text-xs text-muted-foreground">{{ item.date }}</td>
+                                    <td class="px-3 py-2 text-sm font-medium text-foreground">{{ item.source_ip }}</td>
+                                    <td class="px-3 py-2 text-right text-sm text-foreground">{{ item.message_count }}</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% endif %}
+                </section>
+
+                <!-- 标签排行与热门留言 -->
+                <section class="grid gap-4 lg:grid-cols-2">
+                    <div class="rounded-xl border border-border bg-card/90 p-5 shadow-sm backdrop-blur">
+                        <h3 class="text-sm font-semibold mb-4 flex items-center gap-2">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="text-primary"><path d="M12 2H2v10l9.29 9.29c.94.94 2.48.94 3.42 0l6.58-6.58c.94-.94.94-2.48 0-3.42L12 2Z"/><path d="M7 7h.01"/></svg>
+                            <span data-dash-i18n="tagRankingTitle" data-count="{{ tag_ranking.len() }}">标签使用排行{% if !tag_ranking.is_empty() %} TOP {{ tag_ranking.len() }}{% endif %}</span>
+                        </h3>
+                        {% if tag_ranking.is_empty() %}
+                        <p class="text-sm text-muted-foreground" data-dash-i18n="noTagData">暂无标签数据</p>
+                        {% else %}
+                        <div class="space-y-3">
+                            {% for tag in tag_ranking %}
+                            <div class="flex items-center gap-3">
+                                <span class="w-6 text-xs text-muted-foreground text-right">{{ tag.rank }}</span>
+                                <div class="flex-1">
+                                    <div class="flex items-center justify-between mb-1">
+                                        <span class="text-sm font-medium flex items-center gap-1.5">
+                                            <span class="inline-block h-2 w-2 rounded-full" style="background-color: {{ tag.color }};"></span>
+                                            {{ tag.name }}
+                                        </span>
+                                        <span class="text-xs text-muted-foreground" data-dash-i18n="usageCount" data-count="{{ tag.usage_count }}">{{ tag.usage_count }} 次</span>
+                                    </div>
+                                    <div class="h-2 rounded-full bg-muted overflow-hidden">
+                                        <div class="h-full rounded-full transition-all" style="width: {{ tag.percentage_int }}%; background-color: {{ tag.color }};"></div>
+                                    </div>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                        {% endif %}
+                    </div>
+
+                    {% if !top_messages.is_empty() %}
+                    <div class="rounded-xl border border-border bg-card/90 p-5 shadow-sm backdrop-blur">
+                        <h3 class="text-sm font-semibold mb-4 flex items-center gap-2">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="text-primary"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>
+                            <span data-dash-i18n="topMessagesTitle" data-count="{{ top_messages.len() }}">热门留言 TOP {{ top_messages.len() }}</span>
+                        </h3>
+                        <div class="space-y-2">
+                            {% for msg in top_messages %}
+                            <div class="flex items-start gap-3 p-3 rounded-lg bg-muted/30 hover:bg-muted/50 transition">
+                                <span class="flex-shrink-0 w-6 h-6 rounded-full bg-primary/10 text-primary text-xs font-bold flex items-center justify-center">{{ msg.rank }}</span>
+                                <div class="flex-1 min-w-0">
+                                    <p class="text-sm text-foreground line-clamp-2">{{ msg.content }}</p>
+                                    <p class="text-xs text-muted-foreground mt-1" data-dash-i18n="replyCount" data-count="{{ msg.reply_count }}">{{ msg.reply_count }} 条答复</p>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    {% endif %}
+                </section>
             </div>
         </main>
     </div>
-    <script>
-        const dailyLabels = {{ daily_labels | safe }};
-        const dailyMessageData = {{ daily_message_data | safe }};
-        const dailyReplyData = {{ daily_reply_data | safe }};
-        const hourlyData = {{ hourly_data | safe }};
 
-        function getChartColors() {
-            const isDark = document.documentElement.classList.contains('dark');
-            return {
-                text: isDark ? 'rgba(255,255,255,0.7)' : 'rgba(0,0,0,0.7)',
-                grid: isDark ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.1)',
-                primary: isDark ? 'rgba(96, 165, 250, 0.8)' : 'rgba(59, 130, 246, 0.8)',
-                primaryBg: isDark ? 'rgba(96, 165, 250, 0.2)' : 'rgba(59, 130, 246, 0.2)',
-                secondary: isDark ? 'rgba(251, 191, 36, 0.8)' : 'rgba(245, 158, 11, 0.8)',
-                secondaryBg: isDark ? 'rgba(251, 191, 36, 0.2)' : 'rgba(245, 158, 11, 0.2)'
-            };
+    <script id="dashboard-data" type="application/json">
+        {
+            "dailyLabels": {{ daily_labels_json|safe }},
+            "dailyMessageData": {{ daily_message_data_json|safe }},
+            "dailyReplyData": {{ daily_reply_data_json|safe }},
+            "hourlyData": {{ hourly_data_json|safe }}
         }
-
-        const colors = getChartColors();
-
-        const dailyCtx = document.getElementById('dailyChart')?.getContext('2d');
-        if (dailyCtx) {
-            new Chart(dailyCtx, {
-                type: 'line',
-                data: {
-                    labels: dailyLabels,
-                    datasets: [{
-                        label: '留言数',
-                        data: dailyMessageData,
-                        borderColor: colors.primary,
-                        backgroundColor: colors.primaryBg,
-                        fill: true,
-                        tension: 0.4
-                    }, {
-                        label: '答复数',
-                        data: dailyReplyData,
-                        borderColor: colors.secondary,
-                        backgroundColor: colors.secondaryBg,
-                        fill: true,
-                        tension: 0.4
-                    }]
-                },
-                options: {
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    plugins: { legend: { labels: { color: colors.text } } },
-                    scales: {
-                        x: { ticks: { color: colors.text }, grid: { color: colors.grid } },
-                        y: { ticks: { color: colors.text }, grid: { color: colors.grid }, beginAtZero: true }
-                    }
-                }
-            });
-        }
-
-        const hourlyCtx = document.getElementById('hourlyChart')?.getContext('2d');
-        if (hourlyCtx) {
-            const hourLabels = Array.from({length: 24}, (_, i) => i + ':00');
-            new Chart(hourlyCtx, {
-                type: 'bar',
-                data: {
-                    labels: hourLabels,
-                    datasets: [{
-                        label: '留言数',
-                        data: hourlyData,
-                        backgroundColor: colors.primary,
-                        borderRadius: 4
-                    }]
-                },
-                options: {
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    plugins: { legend: { display: false } },
-                    scales: {
-                        x: { ticks: { color: colors.text, maxRotation: 45 }, grid: { display: false } },
-                        y: { ticks: { color: colors.text }, grid: { color: colors.grid }, beginAtZero: true }
-                    }
-                }
-            });
-        }
-
-        const themeToggle = document.getElementById('theme-toggle');
-        const root = document.documentElement;
-        function updateThemeToggle() {
-            const isDark = root.classList.contains('dark');
-            const icon = themeToggle?.querySelector('span[aria-hidden="true"]');
-            const label = themeToggle?.querySelector('.theme-toggle-label');
-            if (icon) icon.textContent = isDark ? '🌙' : '☀️';
-            if (label) label.textContent = isDark ? '暗色' : '亮色';
-        }
-        themeToggle?.addEventListener('click', () => {
-            const isDark = root.classList.toggle('dark');
-            try { localStorage.setItem('theme', isDark ? 'dark' : 'light'); } catch(e) {}
-            updateThemeToggle();
-            location.reload();
-        });
-        updateThemeToggle();
     </script>
+    {% raw %}
+    <script>
+        (function() {
+            const payloadEl = document.getElementById('dashboard-data');
+            const data = payloadEl ? JSON.parse(payloadEl.textContent || '{}') : {};
+            const dailyLabels = data.dailyLabels || [];
+            const dailyMessageData = data.dailyMessageData || [];
+            const dailyReplyData = data.dailyReplyData || [];
+            const hourlyData = data.hourlyData || [];
+
+            const root = document.documentElement;
+            const themeToggle = document.getElementById('theme-toggle');
+            const langToggle = document.getElementById('language-toggle');
+            const themeOrder = ['light', 'dark', 'cyberpunk'];
+            const dashI18n = {
+                zh: {
+                    pageTitle: '数据看板 - 简易留言板',
+                    title: '数据看板',
+                    subtitle: '留言板运营数据统计与运行监控（按本地时区统计）',
+                    backHome: '返回留言板',
+                    statTotalEver: '历史总留言',
+                    statCurrentMessages: '当前留言数',
+                    statTotalReplies: '总答复数',
+                    statAvgLength: '平均字数',
+                    runtimeTitle: '运行监控',
+                    dailyTrendTitle: '近 30 天趋势',
+                    hourlyTitle: '24 小时活跃分布',
+                    sourceIpTitle: '来源 IP 每日统计',
+                    sourceIpSummary: (n) => `最近 20 条按日期/IP 聚合记录，已记录唯一 IP：${n}`,
+                    uniqueIpBadge: (n) => `${n} 个唯一 IP`,
+                    noIpData: '暂无来源 IP 统计数据',
+                    colDate: '日期',
+                    colSourceIp: '来源 IP',
+                    colMessageCount: '留言数',
+                    tagRankingTitle: (n) => n > 0 ? `标签使用排行 TOP ${n}` : '标签使用排行',
+                    noTagData: '暂无标签数据',
+                    usageCount: (n) => `${n} 次`,
+                    topMessagesTitle: (n) => `热门留言 TOP ${n}`,
+                    replyCount: (n) => `${n} 条答复`,
+                    chartMessages: '留言',
+                    chartReplies: '答复',
+                    chartMessageCount: '留言数',
+                    themeLabels: { light: '亮色', dark: '暗色', cyberpunk: '霓虹' },
+                    langLabel: '中文'
+                },
+                en: {
+                    pageTitle: 'Dashboard - Simple Message Board',
+                    title: 'Dashboard',
+                    subtitle: 'Board analytics & runtime monitoring (local timezone)',
+                    backHome: 'Back to Board',
+                    statTotalEver: 'Messages Ever',
+                    statCurrentMessages: 'Current Messages',
+                    statTotalReplies: 'Total Replies',
+                    statAvgLength: 'Avg. Length',
+                    runtimeTitle: 'Runtime Monitor',
+                    dailyTrendTitle: 'Last 30 Days Trend',
+                    hourlyTitle: '24-Hour Activity',
+                    sourceIpTitle: 'Daily Source IPs',
+                    sourceIpSummary: (n) => `Latest 20 daily/IP records · Unique IPs: ${n}`,
+                    uniqueIpBadge: (n) => `${n} unique IP${n === 1 ? '' : 's'}`,
+                    noIpData: 'No source IP statistics yet',
+                    colDate: 'Date',
+                    colSourceIp: 'Source IP',
+                    colMessageCount: 'Messages',
+                    tagRankingTitle: (n) => n > 0 ? `Top ${n} Tags` : 'Tag Ranking',
+                    noTagData: 'No tags yet',
+                    usageCount: (n) => `${n} use${n === 1 ? '' : 's'}`,
+                    topMessagesTitle: (n) => `Top ${n} Messages`,
+                    replyCount: (n) => `${n} repl${n === 1 ? 'y' : 'ies'}`,
+                    chartMessages: 'Messages',
+                    chartReplies: 'Replies',
+                    chartMessageCount: 'Messages',
+                    themeLabels: { light: 'Light', dark: 'Dark', cyberpunk: 'Neon' },
+                    langLabel: 'English'
+                }
+            };
+            const runtimeEnMap = {
+                'CPU 利用率': 'CPU Usage',
+                '当前后端进程瞬时占用': 'Current backend process snapshot',
+                '内存占用': 'Memory Usage',
+                '当前进程 RSS 常驻内存': 'Current process RSS memory',
+                '数据库大小': 'Database Size',
+                'SQLite 已分配页大小': 'Allocated SQLite page size',
+                '进程 PID': 'Process PID',
+                '当前 dashboard 所属后端进程': 'Backend process serving this dashboard'
+            };
+            const themeIcons = { light: '☀️', dark: '🌙', cyberpunk: '🔮' };
+            let currentLang = 'zh';
+            try {
+                if (localStorage.getItem('lang') === 'en') currentLang = 'en';
+            } catch (_) {}
+
+            function getCurrentTheme() {
+                if (root.classList.contains('cyberpunk')) return 'cyberpunk';
+                if (root.classList.contains('dark')) return 'dark';
+                return 'light';
+            }
+
+            function getChartColors() {
+                const mode = getCurrentTheme();
+                if (mode === 'cyberpunk') {
+                    return {
+                        text: 'rgba(216, 248, 255, 0.88)',
+                        grid: 'rgba(255, 0, 170, 0.2)',
+                        primary: 'rgba(255, 0, 170, 0.9)',
+                        primaryBg: 'rgba(255, 0, 170, 0.2)',
+                        secondary: 'rgba(0, 240, 255, 0.9)',
+                        secondaryBg: 'rgba(0, 240, 255, 0.18)'
+                    };
+                }
+                const isDark = mode === 'dark';
+                return {
+                    text: isDark ? 'rgba(255,255,255,0.72)' : 'rgba(15,23,42,0.72)',
+                    grid: isDark ? 'rgba(255,255,255,0.1)' : 'rgba(15,23,42,0.08)',
+                    primary: 'rgba(59, 130, 246, 0.9)',
+                    primaryBg: 'rgba(59, 130, 246, 0.18)',
+                    secondary: 'rgba(16, 185, 129, 0.9)',
+                    secondaryBg: 'rgba(16, 185, 129, 0.18)'
+                };
+            }
+
+            let dailyChart = null;
+            let hourlyChart = null;
+
+            function renderOrUpdateCharts() {
+                if (typeof window.Chart === 'undefined') return;
+                const colors = getChartColors();
+                const dict = dashI18n[currentLang] || dashI18n.zh;
+
+                const dailyCtx = document.getElementById('dailyChart');
+                if (dailyCtx) {
+                    if (dailyChart) {
+                        dailyChart.data.datasets[0].label = dict.chartMessages;
+                        dailyChart.data.datasets[0].borderColor = colors.primary;
+                        dailyChart.data.datasets[0].backgroundColor = colors.primaryBg;
+                        dailyChart.data.datasets[1].label = dict.chartReplies;
+                        dailyChart.data.datasets[1].borderColor = colors.secondary;
+                        dailyChart.data.datasets[1].backgroundColor = colors.secondaryBg;
+                        dailyChart.options.plugins.legend.labels.color = colors.text;
+                        dailyChart.options.scales.x.ticks.color = colors.text;
+                        dailyChart.options.scales.y.ticks.color = colors.text;
+                        dailyChart.options.scales.y.grid.color = colors.grid;
+                        dailyChart.update();
+                    } else {
+                        dailyChart = new Chart(dailyCtx, {
+                            type: 'line',
+                            data: {
+                                labels: dailyLabels.slice().reverse(),
+                                datasets: [
+                                    {
+                                        label: dict.chartMessages,
+                                        data: dailyMessageData.slice().reverse(),
+                                        borderColor: colors.primary,
+                                        backgroundColor: colors.primaryBg,
+                                        fill: true,
+                                        tension: 0.35
+                                    },
+                                    {
+                                        label: dict.chartReplies,
+                                        data: dailyReplyData.slice().reverse(),
+                                        borderColor: colors.secondary,
+                                        backgroundColor: colors.secondaryBg,
+                                        fill: true,
+                                        tension: 0.35
+                                    }
+                                ]
+                            },
+                            options: {
+                                responsive: true,
+                                maintainAspectRatio: false,
+                                plugins: { legend: { labels: { color: colors.text } } },
+                                scales: {
+                                    x: { ticks: { color: colors.text }, grid: { display: false } },
+                                    y: { ticks: { color: colors.text }, grid: { color: colors.grid }, beginAtZero: true }
+                                }
+                            }
+                        });
+                    }
+                }
+
+                const hourlyCtx = document.getElementById('hourlyChart');
+                if (hourlyCtx) {
+                    if (hourlyChart) {
+                        hourlyChart.data.datasets[0].label = dict.chartMessageCount;
+                        hourlyChart.data.datasets[0].backgroundColor = colors.primary;
+                        hourlyChart.options.scales.x.ticks.color = colors.text;
+                        hourlyChart.options.scales.y.ticks.color = colors.text;
+                        hourlyChart.options.scales.y.grid.color = colors.grid;
+                        hourlyChart.update();
+                    } else {
+                        hourlyChart = new Chart(hourlyCtx, {
+                            type: 'bar',
+                            data: {
+                                labels: Array.from({ length: 24 }, (_, i) => i + ':00'),
+                                datasets: [{
+                                    label: dict.chartMessageCount,
+                                    data: hourlyData,
+                                    backgroundColor: colors.primary,
+                                    borderRadius: 4
+                                }]
+                            },
+                            options: {
+                                responsive: true,
+                                maintainAspectRatio: false,
+                                plugins: { legend: { display: false } },
+                                scales: {
+                                    x: { ticks: { color: colors.text, maxRotation: 45 }, grid: { display: false } },
+                                    y: { ticks: { color: colors.text }, grid: { color: colors.grid }, beginAtZero: true }
+                                }
+                            }
+                        });
+                    }
+                }
+            }
+
+            function applyDashboardLanguage(lang) {
+                currentLang = lang === 'en' ? 'en' : 'zh';
+                const dict = dashI18n[currentLang];
+                root.setAttribute('lang', currentLang === 'en' ? 'en' : 'zh-CN');
+                document.title = dict.pageTitle;
+                document.querySelectorAll('[data-dash-i18n]').forEach((el) => {
+                    const key = el.dataset.dashI18n;
+                    const entry = dict[key];
+                    if (typeof entry === 'function') {
+                        el.textContent = entry(Number(el.dataset.count) || 0);
+                    } else if (typeof entry === 'string') {
+                        el.textContent = entry;
+                    }
+                });
+                document.querySelectorAll('[data-dash-runtime-text]').forEach((el) => {
+                    const zhText = el.dataset.dashRuntimeText;
+                    el.textContent = currentLang === 'en' ? (runtimeEnMap[zhText] || zhText) : zhText;
+                });
+                const langLabel = langToggle?.querySelector('.language-toggle-label');
+                if (langLabel) langLabel.textContent = dict.langLabel;
+                const mode = getCurrentTheme();
+                const themeLabel = themeToggle?.querySelector('.theme-toggle-label');
+                if (themeLabel) themeLabel.textContent = dict.themeLabels[mode] || dict.themeLabels.light;
+                renderOrUpdateCharts();
+            }
+
+            function applyDashboardTheme(mode) {
+                root.classList.remove('dark', 'cyberpunk');
+                if (mode === 'cyberpunk') {
+                    root.classList.add('dark', 'cyberpunk');
+                } else if (mode === 'dark') {
+                    root.classList.add('dark');
+                }
+                root.dataset.theme = mode;
+                const link = document.getElementById('theme-stylesheet');
+                if (link) {
+                    link.href = '/static/themes/theme-' + mode + '.css';
+                }
+                const dict = dashI18n[currentLang] || dashI18n.zh;
+                const icon = themeToggle?.querySelector('span[aria-hidden="true"]');
+                const label = themeToggle?.querySelector('.theme-toggle-label');
+                if (icon) icon.textContent = themeIcons[mode] || themeIcons.light;
+                if (label) label.textContent = dict.themeLabels[mode] || dict.themeLabels.light;
+                renderOrUpdateCharts();
+            }
+
+            themeToggle?.addEventListener('click', () => {
+                const current = getCurrentTheme();
+                const next = themeOrder[(themeOrder.indexOf(current) + 1) % themeOrder.length];
+                try { localStorage.setItem('theme', next); } catch (e) {}
+                applyDashboardTheme(next);
+            });
+
+            langToggle?.addEventListener('click', () => {
+                const next = currentLang === 'zh' ? 'en' : 'zh';
+                try { localStorage.setItem('lang', next); } catch (e) {}
+                applyDashboardLanguage(next);
+            });
+
+            applyDashboardTheme(getCurrentTheme());
+            applyDashboardLanguage(currentLang);
+        })();
+    </script>
+    {% endraw %}
 </body>
 </html>

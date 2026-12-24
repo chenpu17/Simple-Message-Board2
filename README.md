@@ -15,27 +15,27 @@ A high-performance message board backend written in Rust, fully compatible with 
 
 ### English
 
-- 📝 **Message Management** - Create, delete, search messages with pagination
-- 🏷️ **Tag System** - Organize messages with tags, filter by tag
-- 💬 **Reply System** - Reply to messages, threaded discussions
-- 🔍 **Full-text Search** - Search messages by content
-- 📊 **Dashboard** - Statistics and analytics visualization
-- 🔌 **REST API** - JSON API for integration
-- 🌐 **Multi-theme Support** - Light, Dark, Cyberpunk themes
-- 🚀 **High Performance** - Rust backend with low memory footprint
-- 💾 **SQLite Compatible** - Works with existing Node.js database
+- 📝 **Message Management** - Create, inline edit, pin/unpin, delete, search messages & replies with pagination
+- 🏷️ **Tag System** - Organize messages with tags, live autocomplete, mobile drawer & combined search+tag filtering
+- 💬 **Reply System** - Reply to messages with Markdown, collapsible thread list & auto-scroll
+- 🔍 **Full-text Search** - Search across both messages and replies with keyword highlighting
+- 📦 **Backup & Export** - Export Markdown / JSON backup and import JSON backup
+- 🔒 **Optional Admin Protection** - Protect edit/pin/delete/import with `ADMIN_TOKEN` (SHA-256 HttpOnly cookie + CSRF check)
+- 📊 **Dashboard** - Statistics, runtime monitor and offline Chart.js visualization (ZH/EN)
+- 🌐 **Multi-theme & Offline Ready** - Light, Dark, Cyberpunk themes, zero external CDN dependencies, embedded assets in binary
+- 💾 **SQLite Compatible** - Works seamlessly with existing databases via automatic schema migration
 
 ### 中文
 
-- 📝 **留言管理** - 创建、删除、搜索留言，支持分页
-- 🏷️ **标签系统** - 使用标签组织留言，按标签筛选
-- 💬 **回复系统** - 回复留言，支持讨论
-- 🔍 **全文搜索** - 按内容搜索留言
-- 📊 **数据看板** - 统计数据可视化
-- 🔌 **REST API** - JSON 格式接口，便于集成
-- 🌐 **多主题支持** - 亮色、暗色、赛博朋克主题
-- 🚀 **高性能** - Rust 后端，低内存占用
-- 💾 **SQLite 兼容** - 兼容现有 Node.js 数据库
+- 📝 **留言管理** - 创建、内联编辑、置顶/取消置顶、删除、分页、草稿自动保存与实时字数统计
+- 🏷️ **标签系统** - 标签自动补全、移动端筛选抽屉，支持搜索词 + 标签组合过滤
+- 💬 **回复系统** - 支持 Markdown 回复、回复区折叠预览与独立滚动
+- 🔍 **全文搜索** - 同时搜索留言正文与回复内容并高亮匹配关键词
+- 📦 **备份导出** - 支持导出 Markdown / JSON 备份及一键导入 JSON 备份
+- 🔒 **可选管理保护** - 通过 `ADMIN_TOKEN` 保护编辑、置顶、删除与导入操作（SHA-256 HttpOnly Cookie + 同源 CSRF 校验）
+- 📊 **数据看板** - 运营统计、进程监控与离线 Chart.js 可视化（支持中/英双语切换）
+- 🌐 **多主题与完全离线** - 亮色、暗色、赛博朋克主题，零外部 CDN 依赖，静态资源内嵌单二进制
+- 💾 **SQLite 兼容** - 兼容旧版及 Node.js 数据库，自动完成平滑表结构迁移
 
 ---
 
@@ -128,6 +128,8 @@ Server will start at http://127.0.0.1:13478
 | Route | Method | Description |
 |-------|--------|-------------|
 | `/submit` | POST | Submit a new message |
+| `/edit` | POST | Edit message content and tags |
+| `/pin` | POST | Toggle message pin status |
 | `/delete` | POST | Delete a message |
 | `/reply` | POST | Submit a reply |
 | `/delete-reply` | POST | Delete a reply |
@@ -136,8 +138,14 @@ Server will start at http://127.0.0.1:13478
 
 | Route | Method | Parameters | Description |
 |-------|--------|------------|-------------|
+| `/health` | GET | - | Health check and database status |
 | `/api/messages` | GET | `since_id`, `limit` | Get messages with details |
-| `/api/tags` | GET | - | Get all tags with counts |
+| `/api/tags` | GET | - | Get active tags with counts |
+| `/api/export` | GET | `format` (`json` / `markdown`) | Export messages as JSON or Markdown |
+| `/api/import` | POST | JSON body | Import messages from JSON backup |
+| `/api/admin/status` | GET | - | Check `ADMIN_TOKEN` protection & auth status |
+| `/api/admin/verify` | POST | `{ "token": "..." }` | Verify admin token and set HttpOnly cookie |
+| `/api/admin/logout` | POST | - | Clear admin session cookie |
 
 ---
 
@@ -213,6 +221,7 @@ Environment variables / 环境变量:
 | `DATA_DIR` | `~/.message-board` | Data directory for database storage |
 | `HOST` | `127.0.0.1` | Host address to bind |
 | `PORT` | `13478` | Server port |
+| `ADMIN_TOKEN` | _(unset)_ | Optional admin token protecting edit, pin, delete & import |
 
 ### Example / 示例
 

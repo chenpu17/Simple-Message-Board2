@@ -59,6 +59,10 @@ body {
     margin-top: 0.5rem;
 }
 
+.collapsible-controls.hidden {
+    display: none !important;
+}
+
 .collapsible-btn {
     display: inline-flex;
     align-items: center;
@@ -827,3 +831,123 @@ li[data-message-id]:focus-within .msg-action-btn {
         transition: none;
     }
 }
+
+/* ========== 置顶留言与动作按钮状态 ========== */
+
+.message-item.is-pinned {
+    border-color: hsl(var(--primary) / 0.35);
+    background: linear-gradient(
+        180deg,
+        hsl(var(--primary) / 0.045) 0%,
+        transparent 100%
+    ), rgba(255, 255, 255, 0.72);
+}
+
+.dark .message-item.is-pinned {
+    background: linear-gradient(
+        180deg,
+        hsl(var(--primary) / 0.1) 0%,
+        transparent 100%
+    ), rgba(30, 41, 59, 0.56);
+}
+
+.msg-action-btn.is-pinned-active {
+    color: hsl(var(--primary));
+    border-color: hsl(var(--primary) / 0.45);
+    background: hsl(var(--primary) / 0.1);
+    opacity: 1;
+}
+
+/* ========== 本地 Markdown 排版（替代 CDN typography 插件） ========== */
+
+.prose {
+    color: hsl(var(--foreground));
+    word-break: break-word;
+    overflow-wrap: anywhere;
+}
+
+.prose-sm {
+    font-size: 0.875rem;
+    line-height: 1.7;
+}
+
+.prose > :first-child {
+    margin-top: 0;
+}
+
+.prose > :last-child {
+    margin-bottom: 0;
+}
+
+.prose p {
+    margin-top: 0.5em;
+    margin-bottom: 0.5em;
+}
+
+.prose h1,
+.prose h2,
+.prose h3,
+.prose h4 {
+    color: hsl(var(--foreground));
+    font-weight: 700;
+    line-height: 1.35;
+    margin-top: 1em;
+    margin-bottom: 0.45em;
+}
+
+.prose h1 { font-size: 1.35em; }
+.prose h2 { font-size: 1.18em; }
+.prose h3 { font-size: 1.05em; }
+
+.prose ul,
+.prose ol {
+    margin-top: 0.45em;
+    margin-bottom: 0.45em;
+    padding-left: 1.4em;
+}
+
+.prose ul { list-style-type: disc; }
+.prose ol { list-style-type: decimal; }
+.prose li { margin-top: 0.2em; margin-bottom: 0.2em; }
+
+.prose a {
+    color: hsl(var(--primary));
+    text-decoration: underline;
+    text-underline-offset: 2px;
+}
+
+.prose a:hover {
+    opacity: 0.82;
+}
+
+.prose strong {
+    font-weight: 600;
+    color: hsl(var(--foreground));
+}
+
+.prose :not(pre) > code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace;
+    font-size: 0.86em;
+    padding: 0.12em 0.38em;
+    border-radius: 0.3rem;
+    background: hsl(var(--muted));
+    color: hsl(var(--foreground));
+}
+
+.prose hr {
+    border: 0;
+    border-top: 1px solid hsl(var(--border));
+    margin: 1em 0;
+}
+
+.prose img {
+    max-width: 100%;
+    height: auto;
+    border-radius: 0.5rem;
+    margin: 0.6em 0;
+}
+
+.prose del {
+    opacity: 0.7;
+}
+
