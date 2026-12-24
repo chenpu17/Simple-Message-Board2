@@ -43,7 +43,7 @@ jobs:
         include:
           # macOS ARM64
           - target: aarch64-apple-darwin
-            os: macos-latest
+            os: macos-14
             artifact_name: message_board
             asset_name: message_board-darwin-arm64
             use_cross: false
@@ -342,7 +342,8 @@ jobs:
 
   create-release:
     name: Create GitHub Release
-    needs: build
+    needs: [check-ci, build]
+    if: ${{ always() && needs.check-ci.result == 'success' && (needs.build.result == 'success' || needs.build.result == 'failure') }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -353,12 +354,19 @@ jobs:
           path: artifacts
 
       - name: Create release archives
+        shell: bash
         run: |
+          shopt -s nullglob
           mkdir -p releases
           cd artifacts
-          for dir in */; do
+          dirs=(*/)
+          if [ ${#dirs[@]} -eq 0 ]; then
+            echo "No build artifacts available to release"
+            exit 1
+          fi
+          for dir in "${dirs[@]}"; do
             dirname=${dir%/}
-            tar -czvf ../releases/${dirname}.tar.gz ${dirname}
+            tar -czvf "../releases/${dirname}.tar.gz" "${dirname}"
           done
           cd ..
           # Generate checksums
